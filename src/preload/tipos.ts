@@ -189,6 +189,13 @@ export interface LinhaEscala {
   observacaoRegras: string | null
   /** Preenchido apenas na linha sintética do volante regional (Fase 7). */
   volanteGrupo?: string | null
+  /**
+   * Fase 13: em quais dias o turno da pessoa funciona (0=Seg … 6=Dom). Usado pelo
+   * gerador automático para saber quem consegue cobrir cada dia da semana.
+   */
+  podeTrabalhar?: boolean[]
+  /** Fase 13: períodos reais do turno por tipo de dia (para checar a cobertura). */
+  periodosTurno?: { semana: PeriodoDia[]; sabado: PeriodoDia[]; domingo: PeriodoDia[] }
   dias: CelulaDia[]
 }
 

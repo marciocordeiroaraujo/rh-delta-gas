@@ -16,6 +16,7 @@ import CartaoLoja from '../escala/CartaoLoja'
 import FiltrosEscala from '../escala/FiltrosEscala'
 import GradeEscala from '../escala/GradeEscala'
 import Legenda from '../escala/Legenda'
+import ModalGerarEscala from '../escala/ModalGerarEscala'
 import PainelEmergencias from '../escala/PainelEmergencias'
 import TabelaFuncoes from '../escala/TabelaFuncoes'
 import BarraMontagem from '../escala/BarraMontagem'
@@ -61,6 +62,7 @@ export default function PaginaEscala({
   const [avisos, setAvisos] = useState<AvisoWhatsapp[] | null>(null)
   const [editarLoja, setEditarLoja] = useState(false)
   const [novoColaborador, setNovoColaborador] = useState(false)
+  const [gerarAutomatica, setGerarAutomatica] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const [recarregar, setRecarregar] = useState(0)
 
@@ -235,6 +237,7 @@ export default function PaginaEscala({
         onInicioCiclo={definirInicio}
         contagens={contagens}
         onNovoColaborador={() => setNovoColaborador(true)}
+        onGerarAutomatica={() => setGerarAutomatica(true)}
       />
 
       {aviso ? <Aviso texto={aviso} onFechar={() => setAviso(null)} /> : null}
@@ -309,6 +312,23 @@ export default function PaginaEscala({
         onFecharAvisos={() => setAvisos(null)}
         onSalvo={aoSalvar}
       />
+
+      {/* Fase 13: geração automática da escala da loja */}
+      {gerarAutomatica && escalaVisivel && parametros ? (
+        <ModalGerarEscala
+          escala={escalaVisivel}
+          parametros={parametros}
+          semana={semana}
+          onFechar={() => setGerarAutomatica(false)}
+          onAplicado={(mensagem) => {
+            setGerarAutomatica(false)
+            setAviso(mensagem)
+            limparCacheContagens()
+            setCarregandoEscala(true)
+            setRecarregar((valor) => valor + 1)
+          }}
+        />
+      ) : null}
 
       <ModaisLoja
         escala={escalaVisivel}

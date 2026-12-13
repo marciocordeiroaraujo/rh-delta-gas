@@ -1,4 +1,4 @@
-import { CalendarDays, UserPlus } from 'lucide-react'
+import { CalendarDays, Sparkles, UserPlus } from 'lucide-react'
 import type { LojaLista } from '../../../../preload/tipos'
 import {
   hojeIso,
@@ -29,6 +29,8 @@ interface Props {
   contagens?: Record<number, ContagemEmergencia>
   /** Abre o cadastro de um novo colaborador já na loja escolhida. */
   onNovoColaborador?: () => void
+  /** Fase 13: abre a geração automática da escala da loja. */
+  onGerarAutomatica?: () => void
 }
 
 const SEMANAS = [1, 2, 3, 4, 5, 6]
@@ -51,7 +53,8 @@ export default function FiltrosEscala({
   inicioCiclo,
   onInicioCiclo,
   contagens,
-  onNovoColaborador
+  onNovoColaborador,
+  onGerarAutomatica
 }: Props): React.JSX.Element {
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -60,13 +63,26 @@ export default function FiltrosEscala({
           <span className="text-xs text-slate-400">
             Monte a semana da loja e ajuste a equipe quando precisar
           </span>
-          <button
-            type="button"
-            onClick={onNovoColaborador}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-blue-700"
-          >
-            <UserPlus size={13} />+ Novo Colaborador
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {onGerarAutomatica ? (
+              <button
+                type="button"
+                onClick={onGerarAutomatica}
+                title="Distribui as folgas e a cobertura da loja respeitando 5x2, 42h, DSR e 12x36"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-700"
+              >
+                <Sparkles size={13} />
+                Gerar escala automaticamente
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={onNovoColaborador}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-blue-700"
+            >
+              <UserPlus size={13} />+ Novo Colaborador
+            </button>
+          </div>
         </div>
       ) : null}
       <div className="grid gap-4 md:grid-cols-[220px_1fr]">

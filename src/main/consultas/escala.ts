@@ -135,6 +135,7 @@ export function obterEscala(lojaId: number, semana: number): EscalaSemana {
     const folgaDias = folgaSemana.length ? folgaSemana : ['Sáb', 'Dom']
     const ausencia = ausencias.get(r.colaboradorId) ?? null
     const situacao = r.situacao ?? null
+    const pode = diasPdoTurno(r)
     const dias = DIAS.map((dia, indice) =>
       montarCelula(
         r,
@@ -156,6 +157,8 @@ export function obterEscala(lojaId: number, semana: number): EscalaSemana {
       sexo: r.sexo,
       ausencia,
       folgas: folgaDias,
+      podeTrabalhar: pode,
+      periodosTurno: periodosDosDias(r),
       domingosFolga: Array.from({ length: SEMANAS_CICLO }, (_, i) =>
         (ciclo?.[i] ?? []).includes('Dom')
       ),
@@ -323,6 +326,39 @@ function montarCelula(
     detalhe: null,
     periodos
   }
+}
+
+/** Fase 13 — períodos do turno por tipo de dia (para o gerador automático). */
+function periodosDosDias(regra: RegraBruta): {
+  semana: PeriodoDia[]
+  sabado: PeriodoDia[]
+  domingo: PeriodoDia[]
+} {
+  const codigos = (regra.codigo ?? '').split(',').filter(Boolean)
+  if (codigos.includes('N1')) {
+    return { semana: [{ entrada: '19:00', saida: '07:00' }], sabado: [], domingo: [] }
+  }
+  return {
+    semana: juntar(regra.segEnt1, regra.segSai1, regra.segEnt2, regra.segSai2),
+    sabado: juntar(regra.sabEnt1, regra.sabSai1, regra.sabEnt2, regra.sabSai2),
+    domingo: juntar(regra.domEnt, regra.domSai, null, null)
+  }
+}
+
+/**
+ * Fase 13 — em que dias o turno da pessoa funciona, independente das folgas:
+ * Seg a Sex pelo horário da semana, Sábado pelo bloco de sábado e Domingo pelo
+ * bloco de domingo. O 12x36 (N1) entra como disponível em todos os dias porque o
+ * plantão Par/Ímpar é quem define quem trabalha.
+ */
+function diasPdoTurno(regra: RegraBruta): boolean[] {
+  const codigos = (regra.codigo ?? '').split(',').filter(Boolean)
+  if (codigos.includes('N1')) return Array.from({ length: 7 }, () => true)
+
+  const semana = juntar(regra.segEnt1, regra.segSai1, regra.segEnt2, regra.segSai2).length > 0
+  const sabado = juntar(regra.sabEnt1, regra.sabSai1, regra.sabEnt2, regra.sabSai2).length > 0
+  const domingo = juntar(regra.domEnt, regra.domSai, null, null).length > 0
+  return [semana, semana, semana, semana, semana, sabado, domingo]
 }
 
 /** Períodos válidos do dia (ignora pares incompletos). */
