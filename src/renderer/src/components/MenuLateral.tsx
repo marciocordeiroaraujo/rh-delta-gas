@@ -2,7 +2,6 @@ import {
   AlertOctagon,
   AlertTriangle,
   Bus,
-  CalendarDays,
   Clock,
   LayoutDashboard,
   Store,
@@ -23,18 +22,21 @@ export type Aba =
   | 'assinaturas'
 
 interface ItemMenu {
-  id: Aba
+  id: Exclude<Aba, 'escala'>
   rotulo: string
   icone: LucideIcon
   /** Só aparece para administrador. */
   somenteAdmin?: boolean
 }
 
+/**
+ * A Escala Visual não é um item do menu: ela é aberta clicando em uma loja,
+ * porque cada loja tem a sua própria escala.
+ */
 const ITENS: ItemMenu[] = [
   { id: 'visao', rotulo: 'Visão Geral', icone: LayoutDashboard },
   { id: 'alertas', rotulo: 'Alertas', icone: AlertTriangle },
   { id: 'criticos', rotulo: 'Emergências críticas', icone: AlertOctagon },
-  { id: 'escala', rotulo: 'Escala Visual', icone: CalendarDays },
   { id: 'volantes', rotulo: 'Volantes', icone: Bus },
   { id: 'lojas', rotulo: 'Lojas', icone: Store },
   { id: 'colaboradores', rotulo: 'Colaboradores', icone: Users },
@@ -73,7 +75,8 @@ export default function MenuLateral({
       <nav className="flex-1 space-y-1 p-3">
         {itens.map((item) => {
           const Icone = item.icone
-          const ativo = aba === item.id
+          // A escala de uma loja mantém "Lojas" aceso no menu.
+          const ativo = aba === item.id || (item.id === 'lojas' && aba === 'escala')
           const rotulo =
             item.id === 'lojas' && totalLojas ? `${item.rotulo} (${totalLojas})` : item.rotulo
           return (

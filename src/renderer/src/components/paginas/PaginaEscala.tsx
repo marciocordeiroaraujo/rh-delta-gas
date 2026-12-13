@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import type { EscalaSemana, LojaLista, ParametrosRh } from '../../../../preload/tipos'
 import { limparCacheContagens } from '../../utils/contagemEmergencias'
 import { auditarEscala } from '../../utils/validadorCLT'
@@ -8,6 +9,7 @@ import FiltrosEscala from '../escala/FiltrosEscala'
 import GradeEscala from '../escala/GradeEscala'
 import Legenda from '../escala/Legenda'
 import PainelEmergencias from '../escala/PainelEmergencias'
+import TabelaFuncoes from '../escala/TabelaFuncoes'
 import BarraMontagem from '../escala/BarraMontagem'
 import EstadoEscala from '../escala/EstadoEscala'
 import Aviso from '../ui/Aviso'
@@ -17,14 +19,23 @@ import { useAcoesEscala } from './useAcoesEscala'
 import { useContagensEmergencia } from './useContagensEmergencia'
 
 interface Props {
-  /** Loja/semana vindas da Visão Geral ("Abrir Escala"). */
+  /** Loja/semana escolhidas na lista de Lojas (ou na Visão Geral/Alertas). */
   lojaInicial?: number | null
   semanaInicial?: number
+  /** Volta para a tela de onde a escala foi aberta. */
+  onVoltar?: () => void
+  /** Texto do botão de voltar (ex.: "Voltar para Lojas"). */
+  rotuloVoltar?: string
+  /** Avisa o App qual semana está sendo vista (para manter ao trocar de loja). */
+  onSemanaEscolhida?: (semana: number) => void
 }
 
 export default function PaginaEscala({
   lojaInicial = null,
-  semanaInicial = 1
+  semanaInicial = 1,
+  onVoltar,
+  rotuloVoltar = 'Voltar',
+  onSemanaEscolhida
 }: Props): React.JSX.Element {
   const [regionais, setRegionais] = useState<string[]>([])
   const [lojas, setLojas] = useState<LojaLista[]>([])
@@ -109,6 +120,7 @@ export default function PaginaEscala({
   const escolherSemana = (valor: number): void => {
     setCarregandoEscala(true)
     setSemana(valor)
+    onSemanaEscolhida?.(valor)
   }
 
   const escolherRegional = (valor: string): void => {
@@ -142,6 +154,17 @@ export default function PaginaEscala({
 
   return (
     <div className="space-y-4">
+      {onVoltar ? (
+        <button
+          type="button"
+          onClick={onVoltar}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+        >
+          <ArrowLeft size={13} />
+          {rotuloVoltar}
+        </button>
+      ) : null}
+
       <FiltrosEscala
         regionais={regionais}
         regional={regional}
@@ -165,6 +188,10 @@ export default function PaginaEscala({
 
       {!carregando && escalaVisivel ? (
         <>
+          {/* 1) As funções e quem está na loja */}
+          <TabelaFuncoes escala={escalaVisivel} />
+
+          {/* 2) Como a loja funciona + ações (editar, PDF) */}
           <CartaoLoja
             loja={escalaVisivel.loja}
             semana={escalaVisivel.semana}
@@ -172,19 +199,8 @@ export default function PaginaEscala({
             onExportar={(modo) => void exportarPdf(modo, escalaVisivel.loja.id)}
             exportando={exportando}
           />
-          {auditoria && parametros ? (
-            <PainelEmergencias
-              escala={escalaVisivel}
-              parametros={parametros}
-              auditoria={auditoria}
-              onVolanteAlocado={() => {
-                limparCacheContagens()
-                setCarregandoEscala(true)
-                setRecarregar((valor) => valor + 1)
-              }}
-            />
-          ) : null}
 
+          {/* 3) A escala da semana */}
           {parametros ? (
             <BarraMontagem
               escala={escalaVisivel}
@@ -205,6 +221,20 @@ export default function PaginaEscala({
             onCelula={(colaboradorId, dia) => setSelecao({ colaboradorId, dia })}
           />
           <Legenda />
+
+          {/* 4) Por último, os sinais de emergência */}
+          {auditoria && parametros ? (
+            <PainelEmergencias
+              escala={escalaVisivel}
+              parametros={parametros}
+              auditoria={auditoria}
+              onVolanteAlocado={() => {
+                limparCacheContagens()
+                setCarregandoEscala(true)
+                setRecarregar((valor) => valor + 1)
+              }}
+            />
+          ) : null}
         </>
       ) : null}
 

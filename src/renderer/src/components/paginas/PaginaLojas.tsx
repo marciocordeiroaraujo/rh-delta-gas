@@ -7,7 +7,12 @@ import CampoBusca from '../ui/CampoBusca'
 import Seletor from '../ui/Seletor'
 import TabelaLojas from './TabelaLojas'
 
-export default function PaginaLojas(): React.JSX.Element {
+export default function PaginaLojas({
+  onAbrirEscala
+}: {
+  /** Abre a escala visual da loja escolhida. */
+  onAbrirEscala?: (lojaId: number) => void
+}): React.JSX.Element {
   const [regionais, setRegionais] = useState<string[]>([])
   const [regional, setRegional] = useState('')
   const [busca, setBusca] = useState('')
@@ -99,7 +104,16 @@ export default function PaginaLojas(): React.JSX.Element {
         </div>
       ) : null}
 
-      <TabelaLojas lojas={lojas} carregando={carregando} onEditar={setEditando} />
+      <TabelaLojas
+        lojas={lojas}
+        carregando={carregando}
+        onEditar={setEditando}
+        onAbrirEscala={onAbrirEscala ? (loja) => onAbrirEscala(loja.id) : undefined}
+      />
+
+      <p className="text-xs text-slate-500">
+        Clique no nome da loja (ou em “Escala”) para abrir a escala visual daquela loja.
+      </p>
 
       {editando ? (
         <ModalEditarLoja

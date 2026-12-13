@@ -55,10 +55,26 @@ const TITULOS: Record<Aba, { titulo: string; subtitulo: string }> = {
   }
 }
 
+const NOME_ABA: Record<Aba, string> = {
+  visao: 'Visão Geral',
+  alertas: 'Alertas',
+  criticos: 'Emergências críticas',
+  escala: 'Escala Visual',
+  volantes: 'Volantes',
+  lojas: 'Lojas',
+  colaboradores: 'Colaboradores',
+  horarios: 'Horários-Padrão',
+  assinaturas: 'Contas e assinaturas'
+}
+
 export default function App(): React.JSX.Element {
   const sessao = useSessao()
   const [aba, setAba] = useState<Aba>('visao')
+  /** Aba para onde o botão "Voltar" da escala retorna. */
+  const [abaAnterior, setAbaAnterior] = useState<Aba>('lojas')
   const [destino, setDestino] = useState<{ lojaId: number; semana: number } | null>(null)
+  /** Semana que está sendo vista na escala (mantida ao trocar de loja). */
+  const [semanaEscala, setSemanaEscala] = useState(1)
   const [filtroColaborador, setFiltroColaborador] = useState<string | undefined>(undefined)
   const [totalLojas, setTotalLojas] = useState<number | null>(null)
   const [erro, setErro] = useState<string | null>(null)
@@ -113,6 +129,8 @@ export default function App(): React.JSX.Element {
   }
 
   const abrirEscala = (lojaId: number, semana: number): void => {
+    setAbaAnterior(aba === 'escala' ? abaAnterior : aba)
+    setSemanaEscala(semana)
     setDestino({ lojaId, semana })
     setAba('escala')
   }
@@ -205,11 +223,16 @@ export default function App(): React.JSX.Element {
           {aba === 'escala' ? (
             <PaginaEscala
               lojaInicial={destino?.lojaId ?? null}
-              semanaInicial={destino?.semana ?? 1}
+              semanaInicial={semanaEscala}
+              onSemanaEscolhida={setSemanaEscala}
+              onVoltar={() => setAba(abaAnterior)}
+              rotuloVoltar={`Voltar para ${NOME_ABA[abaAnterior] ?? 'Lojas'}`}
             />
           ) : null}
           {aba === 'volantes' ? <PaginaVolantes /> : null}
-          {aba === 'lojas' ? <PaginaLojas /> : null}
+          {aba === 'lojas' ? (
+            <PaginaLojas onAbrirEscala={(lojaId) => abrirEscala(lojaId, semanaEscala)} />
+          ) : null}
           {aba === 'colaboradores' ? (
             <PaginaColaboradores
               key={filtroColaborador ?? 'todos'}

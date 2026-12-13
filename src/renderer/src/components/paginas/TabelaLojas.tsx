@@ -1,4 +1,4 @@
-import { Loader2, Pencil, Store, Truck, Utensils } from 'lucide-react'
+import { Loader2, CalendarDays, Pencil, Store, Truck, Utensils } from 'lucide-react'
 import type { LojaLista } from '../../../../preload/tipos'
 import { faixaHorario, formatarNumero } from '../../lib/formato'
 
@@ -6,11 +6,18 @@ interface Props {
   lojas: LojaLista[]
   carregando: boolean
   onEditar?: (loja: LojaLista) => void
+  /** Abre a Escala Visual da loja (cada loja tem a sua). */
+  onAbrirEscala?: (loja: LojaLista) => void
 }
 
 const TH = 'px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500'
 
-export default function TabelaLojas({ lojas, carregando, onEditar }: Props): React.JSX.Element {
+export default function TabelaLojas({
+  lojas,
+  carregando,
+  onEditar,
+  onAbrirEscala
+}: Props): React.JSX.Element {
   return (
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="flex items-center gap-2 border-b border-slate-200 px-4 py-2.5">
@@ -45,7 +52,18 @@ export default function TabelaLojas({ lojas, carregando, onEditar }: Props): Rea
               lojas.map((loja) => (
                 <tr key={loja.id} className="border-t border-slate-100 hover:bg-slate-50/70">
                   <td className="sticky left-0 z-10 bg-white px-3 py-2 font-medium text-slate-800">
-                    {loja.nome}
+                    {onAbrirEscala ? (
+                      <button
+                        type="button"
+                        onClick={() => onAbrirEscala(loja)}
+                        title="Abrir a escala visual desta loja"
+                        className="text-left font-semibold text-blue-700 underline-offset-2 transition hover:underline"
+                      >
+                        {loja.nome}
+                      </button>
+                    ) : (
+                      loja.nome
+                    )}
                   </td>
                   <td className="px-3 py-2 text-slate-600">{loja.regional}</td>
                   <td className="px-3 py-2 text-slate-600">
@@ -86,18 +104,32 @@ export default function TabelaLojas({ lojas, carregando, onEditar }: Props): Rea
                     ) : null}
                   </td>
                   <td className="px-3 py-2 text-center">
-                    {onEditar ? (
-                      <button
-                        type="button"
-                        onClick={() => onEditar(loja)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2 py-1 text-[11px] font-bold text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
-                      >
-                        <Pencil size={11} />
-                        Editar
-                      </button>
-                    ) : (
-                      <span className="text-xs text-slate-400">—</span>
-                    )}
+                    <div className="flex items-center justify-center gap-1">
+                      {onAbrirEscala ? (
+                        <button
+                          type="button"
+                          onClick={() => onAbrirEscala(loja)}
+                          title="Ver a escala visual desta loja"
+                          className="inline-flex items-center gap-1 rounded-lg border border-blue-200 px-2 py-1 text-[11px] font-bold text-blue-700 transition hover:border-blue-300 hover:bg-blue-50"
+                        >
+                          <CalendarDays size={11} />
+                          Escala
+                        </button>
+                      ) : null}
+                      {onEditar ? (
+                        <button
+                          type="button"
+                          onClick={() => onEditar(loja)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2 py-1 text-[11px] font-bold text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                        >
+                          <Pencil size={11} />
+                          Editar
+                        </button>
+                      ) : null}
+                      {!onEditar && !onAbrirEscala ? (
+                        <span className="text-xs text-slate-400">—</span>
+                      ) : null}
+                    </div>
                   </td>
                 </tr>
               ))
