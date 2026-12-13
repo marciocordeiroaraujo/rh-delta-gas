@@ -150,7 +150,7 @@ export default function App(): React.JSX.Element {
   }
 
   return (
-    <div className="flex h-full bg-slate-50">
+    <div className="flex h-full bg-slate-100">
       <MenuLateral
         aba={aba}
         onSelecionar={selecionarAba}

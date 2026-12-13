@@ -21,6 +21,17 @@ interface Props {
 
 const ORDEM = ['1º', '2º', '3º', '4º']
 
+/**
+ * Fase 15: barra lateral colorida em cada sugestão, para escolher rápido —
+ * azul para volante regional, âmbar para ajuste de horário e cinza para o resto.
+ */
+function barraDaSugestao(sugestao: Sugestao): string {
+  if (sugestao.acao?.tipo === 'alocar_volante') return 'border-l-sky-500'
+  if (/volante/i.test(sugestao.canal)) return 'border-l-sky-500'
+  if (/hor[áa]rio|ajust/i.test(sugestao.canal)) return 'border-l-amber-500'
+  return 'border-l-slate-300'
+}
+
 export default function CartaoSinal({
   sinal,
   sugestoes,
@@ -105,7 +116,7 @@ export default function CartaoSinal({
                   {sugestoes.map((sugestao, indice) => (
                     <li
                       key={`${sugestao.canal}-${indice}`}
-                      className="rounded-md border border-white/80 bg-white px-2.5 py-2"
+                      className={`rounded-md border border-l-4 border-white/80 bg-white px-2.5 py-2 ${barraDaSugestao(sugestao)}`}
                     >
                       <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500">
                         <span className="rounded bg-slate-100 px-1 text-[10px] text-slate-600">

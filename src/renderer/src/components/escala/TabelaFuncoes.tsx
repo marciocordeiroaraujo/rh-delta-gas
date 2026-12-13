@@ -60,7 +60,7 @@ function agrupar(linhas: LinhaEscala[]): Grupo[] {
 export default function TabelaFuncoes({ escala }: Props): React.JSX.Element {
   const grupos = agrupar(escala.linhas)
   const total = escala.linhas.length
-  const [aberto, setAberto] = useState(true)
+  const [aberto, setAberto] = useState(false)
 
   return (
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">

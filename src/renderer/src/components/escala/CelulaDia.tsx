@@ -3,7 +3,7 @@ import type { ConflitoCelula } from '../../utils/tiposAuditoria'
 
 const ESTILOS: Record<string, string> = {
   trabalho: 'border-emerald-200 bg-emerald-50 text-emerald-900',
-  folga: 'border-slate-200 bg-slate-100 text-slate-500',
+  folga: 'border-slate-300 bg-slate-200 text-slate-600',
   plantao: 'border-sky-200 bg-sky-50 text-sky-900',
   atencao: 'border-amber-200 bg-amber-50 text-amber-900'
 }

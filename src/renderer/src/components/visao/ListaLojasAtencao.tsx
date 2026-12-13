@@ -38,7 +38,7 @@ export default function ListaLojasAtencao({
   onFiltro,
   onAbrir,
   carregando,
-  aberto = true,
+  aberto = false,
   onAlternar
 }: Props): React.JSX.Element {
   const criticas = lojas.filter((loja) => loja.criticos > 0).length

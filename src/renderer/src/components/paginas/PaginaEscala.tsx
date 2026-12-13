@@ -230,20 +230,7 @@ export default function PaginaEscala({
 
       {!carregando && escalaVisivel ? (
         <>
-          {/* 1) As funções e quem está na loja */}
-          <TabelaFuncoes escala={escalaVisivel} />
-
-          {/* 2) Como a loja funciona + ações (editar, PDF) */}
-          <CartaoLoja
-            loja={escalaVisivel.loja}
-            semana={escalaVisivel.semana}
-            intervalo={segundaSemana ? intervaloDaSemana(segundaSemana) : null}
-            onEditar={() => setEditarLoja(true)}
-            onExportar={(modo) => void exportarPdf(modo, escalaVisivel.loja.id)}
-            exportando={exportando}
-          />
-
-          {/* 3) A escala da semana */}
+          {/* 1) A escala da semana, logo abaixo do seletor de semanas */}
           {parametros ? (
             <BarraMontagem
               escala={escalaVisivel}
@@ -266,7 +253,17 @@ export default function PaginaEscala({
           />
           <Legenda />
 
-          {/* 4) Por último, os sinais de emergência */}
+          {/* 2) Informações da loja (horários, almoço, volante, PDF, editar) */}
+          <CartaoLoja
+            loja={escalaVisivel.loja}
+            semana={escalaVisivel.semana}
+            intervalo={segundaSemana ? intervaloDaSemana(segundaSemana) : null}
+            onEditar={() => setEditarLoja(true)}
+            onExportar={(modo) => void exportarPdf(modo, escalaVisivel.loja.id)}
+            exportando={exportando}
+          />
+
+          {/* 3) Sinais de emergência da semana */}
           {auditoria && parametros ? (
             <PainelEmergencias
               escala={escalaVisivel}
@@ -279,6 +276,9 @@ export default function PaginaEscala({
               }}
             />
           ) : null}
+
+          {/* 4) Funções e equipe da loja (último bloco, começa recolhido) */}
+          <TabelaFuncoes escala={escalaVisivel} />
         </>
       ) : null}
 

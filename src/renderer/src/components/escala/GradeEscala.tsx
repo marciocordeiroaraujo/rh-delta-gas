@@ -26,16 +26,16 @@ export default function GradeEscala({
 
   return (
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2.5">
-        <h3 className="text-sm font-semibold text-slate-700">
+      <div className="flex items-center justify-between gap-2 bg-slate-800 px-4 py-2.5">
+        <h3 className="text-sm font-semibold text-white">
           Escala da Semana {escala.semana}
           {datas?.[0] && datas?.[6] ? (
-            <span className="ml-2 text-xs font-normal text-slate-500">
+            <span className="ml-2 text-xs font-normal text-slate-300">
               {formatarCurta(datas[0])} a {formatarCurta(datas[6])}
             </span>
           ) : null}
         </h3>
-        <span className="text-xs text-slate-500">
+        <span className="text-xs text-slate-300">
           {onCelula ? 'Clique em uma célula para alterar · ' : ''}
           {escala.linhas.length} colaborador(es)
         </span>
@@ -151,26 +151,25 @@ export default function GradeEscala({
           </tbody>
 
           <tfoot>
-            <tr className="border-t-2 border-slate-200 bg-slate-50">
-              <td className="sticky left-0 z-10 bg-slate-50 px-3 py-2 text-xs font-bold uppercase tracking-wide text-slate-500">
+            <tr className="border-t-2 border-slate-300 bg-slate-100">
+              <td className="sticky left-0 z-10 bg-slate-100 px-3 py-2 text-xs font-bold uppercase tracking-wide text-slate-500">
                 Total ativos no dia
               </td>
               {escala.totais.map((total, i) => {
                 const conflito = escala.conflitos[i]
                 const conflitoDia = dias[i]
+                const vazio = conflito || total === 0
                 return (
                   <td key={i} className="px-1 py-2 text-center">
                     <span
                       className={`inline-flex min-w-[28px] items-center justify-center rounded-md px-2 py-0.5 text-sm font-bold ${
-                        conflito
-                          ? 'bg-rose-100 text-rose-700'
+                        vazio
+                          ? 'bg-rose-600 text-white'
                           : conflitoDia
                             ? conflitoDia.severidade === 'critico'
-                              ? 'bg-rose-50 text-rose-600'
-                              : 'bg-amber-50 text-amber-700'
-                            : total === 0
-                              ? 'text-slate-400'
-                              : 'text-slate-700'
+                              ? 'bg-rose-100 text-rose-700'
+                              : 'bg-amber-100 text-amber-700'
+                            : 'text-slate-700'
                       }`}
                       title={
                         conflitoDia?.motivos.join(' · ') ??

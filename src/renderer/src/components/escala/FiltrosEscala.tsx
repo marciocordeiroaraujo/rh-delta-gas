@@ -47,23 +47,20 @@ export default function FiltrosEscala({
 }: Props): React.JSX.Element {
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      {onNovoColaborador ? (
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <span className="text-xs text-slate-400">
-            Monte a semana da loja e ajuste a equipe quando precisar
-          </span>
-          <div className="flex flex-wrap items-center gap-2">
-            {onGerarAutomatica ? (
-              <button
-                type="button"
-                onClick={onGerarAutomatica}
-                title="Distribui as folgas e a cobertura da loja respeitando 5x2, 42h, DSR e 12x36"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-700"
-              >
-                <Sparkles size={13} />
-                Gerar escala automaticamente
-              </button>
-            ) : null}
+      {onNovoColaborador || onGerarAutomatica ? (
+        <div className="mb-3 flex flex-wrap items-center justify-end gap-2 border-b border-slate-200 pb-3">
+          {onGerarAutomatica ? (
+            <button
+              type="button"
+              onClick={onGerarAutomatica}
+              title="Distribui as folgas e a cobertura da loja respeitando 5x2, 42h, DSR e 12x36"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-700"
+            >
+              <Sparkles size={13} />
+              Gerar escala automaticamente
+            </button>
+          ) : null}
+          {onNovoColaborador ? (
             <button
               type="button"
               onClick={onNovoColaborador}
@@ -71,7 +68,7 @@ export default function FiltrosEscala({
             >
               <UserPlus size={13} />+ Novo Colaborador
             </button>
-          </div>
+          ) : null}
         </div>
       ) : null}
       {lojaNome ? (

@@ -20,8 +20,8 @@ export default function PainelEmergencias({
   onVolanteAlocado
 }: Props): React.JSX.Element {
   const [aberto, setAberto] = useState(true)
-  /** Fase 14: painel inteiro visível ou recolhido (só o cabeçalho fica). */
-  const [visivel, setVisivel] = useState(true)
+  /** Fase 14: painel inteiro recolhido por padrão (só o cabeçalho fica). */
+  const [visivel, setVisivel] = useState(false)
 
   const planos = useMemo(
     () =>
@@ -37,11 +37,15 @@ export default function PainelEmergencias({
 
   return (
     <section
-      className={`overflow-hidden rounded-xl border shadow-sm ${
-        semSinais ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-white'
+      className={`overflow-hidden rounded-xl border border-l-4 shadow-sm ${
+        semSinais
+          ? 'border-emerald-200 border-l-emerald-500 bg-emerald-50/60'
+          : 'border-slate-200 border-l-rose-500 bg-white'
       }`}
     >
-      <div className="flex flex-wrap items-center gap-2 px-4 py-2.5">
+      <div
+        className={`flex flex-wrap items-center gap-2 px-4 py-2.5 ${semSinais ? '' : 'bg-rose-50'}`}
+      >
         {semSinais ? (
           <CheckCircle2 size={16} className="text-emerald-600" />
         ) : (

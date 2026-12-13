@@ -41,8 +41,8 @@ export default function PaginaVisaoGeral({ onAbrirEscala, onAbrirAba }: Props): 
   const [recarregar, setRecarregar] = useState(0)
   /** Início do ciclo (segunda da Semana 1) para mostrar as datas das semanas. */
   const [inicioCiclo, setInicioCiclo] = useState<string | null>(null)
-  /** Lista "lojas que precisam de atenção" aberta ou recolhida. */
-  const [mostrarAtencao, setMostrarAtencao] = useState(true)
+  /** Lista "lojas que precisam de atenção" começa recolhida. */
+  const [mostrarAtencao, setMostrarAtencao] = useState(false)
 
   useEffect(() => {
     let ativo = true
