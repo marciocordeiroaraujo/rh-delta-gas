@@ -72,9 +72,7 @@ export default function App(): React.JSX.Element {
   const [aba, setAba] = useState<Aba>('visao')
   /** Aba para onde o botão "Voltar" da escala retorna. */
   const [abaAnterior, setAbaAnterior] = useState<Aba>('lojas')
-  const [destino, setDestino] = useState<{ lojaId: number; semana: number } | null>(null)
-  /** Semana que está sendo vista na escala (mantida ao trocar de loja). */
-  const [semanaEscala, setSemanaEscala] = useState(1)
+  const [destino, setDestino] = useState<{ lojaId: number; semana: number | null } | null>(null)
   const [filtroColaborador, setFiltroColaborador] = useState<string | undefined>(undefined)
   const [totalLojas, setTotalLojas] = useState<number | null>(null)
   const [erro, setErro] = useState<string | null>(null)
@@ -128,9 +126,9 @@ export default function App(): React.JSX.Element {
     )
   }
 
-  const abrirEscala = (lojaId: number, semana: number): void => {
+  /** Abre a escala de uma loja. `semana: null` abre a semana de hoje. */
+  const abrirEscala = (lojaId: number, semana: number | null): void => {
     setAbaAnterior(aba === 'escala' ? abaAnterior : aba)
-    setSemanaEscala(semana)
     setDestino({ lojaId, semana })
     setAba('escala')
   }
@@ -223,15 +221,14 @@ export default function App(): React.JSX.Element {
           {aba === 'escala' ? (
             <PaginaEscala
               lojaInicial={destino?.lojaId ?? null}
-              semanaInicial={semanaEscala}
-              onSemanaEscolhida={setSemanaEscala}
+              semanaInicial={destino?.semana ?? null}
               onVoltar={() => setAba(abaAnterior)}
               rotuloVoltar={`Voltar para ${NOME_ABA[abaAnterior] ?? 'Lojas'}`}
             />
           ) : null}
           {aba === 'volantes' ? <PaginaVolantes /> : null}
           {aba === 'lojas' ? (
-            <PaginaLojas onAbrirEscala={(lojaId) => abrirEscala(lojaId, semanaEscala)} />
+            <PaginaLojas onAbrirEscala={(lojaId) => abrirEscala(lojaId, null)} />
           ) : null}
           {aba === 'colaboradores' ? (
             <PaginaColaboradores

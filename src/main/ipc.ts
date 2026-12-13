@@ -30,6 +30,7 @@ import {
   atualizarColaborador,
   atualizarLoja,
   criarColaborador,
+  definirInicioCiclo,
   listarAusencias,
   listarBlocos,
   listarColaboradores,
@@ -38,6 +39,7 @@ import {
   listarRegionais,
   listarVolantes,
   obterEscala,
+  obterInicioCiclo,
   obterParametros,
   obterRegrasColaborador,
   removerColaborador,
@@ -141,6 +143,12 @@ export function registrarIpc(): void {
   ipcMain.handle('app:atualizacaoVerificar', () => verificarAtualizacao())
   ipcMain.handle('app:atualizacaoBaixar', () => baixarAtualizacao())
   ipcMain.handle('app:atualizacaoInstalar', () => instalarAtualizacao())
+
+  // ---- Fase 12: início do ciclo de folgas (para ver a escala por data) ----
+  ipcMain.handle('escala:inicioCiclo', () => obterInicioCiclo())
+  ipcMain.handle('escala:definirInicioCiclo', (_evento, data: string | null) =>
+    definirInicioCiclo(data)
+  )
 
   // ---- Fase 9A: login e sessão (Supabase) ----
   ipcMain.handle('auth:estado', () => estadoAuth())

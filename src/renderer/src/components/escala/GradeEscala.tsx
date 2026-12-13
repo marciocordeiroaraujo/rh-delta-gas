@@ -1,5 +1,6 @@
 import { AlertTriangle } from 'lucide-react'
 import type { EscalaSemana } from '../../../../preload/tipos'
+import { formatarCurta } from '../../utils/ciclo'
 import type { ConflitoCelula } from '../../utils/tiposAuditoria'
 import CelulaDia from './CelulaDia'
 
@@ -10,20 +11,30 @@ interface Props {
   celulas?: Record<string, ConflitoCelula>
   dias?: Record<number, ConflitoCelula>
   onCelula?: (colaboradorId: number, dia: number) => void
+  /** Fase 12: as 7 datas (ISO) da semana mostrada, para aparecer o dia de cada coluna. */
+  datas?: string[]
 }
 
 export default function GradeEscala({
   escala,
   celulas = {},
   dias = {},
-  onCelula
+  onCelula,
+  datas
 }: Props): React.JSX.Element {
   const vazia = escala.linhas.length === 0
 
   return (
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2.5">
-        <h3 className="text-sm font-semibold text-slate-700">Escala da Semana {escala.semana}</h3>
+        <h3 className="text-sm font-semibold text-slate-700">
+          Escala da Semana {escala.semana}
+          {datas?.[0] && datas?.[6] ? (
+            <span className="ml-2 text-xs font-normal text-slate-500">
+              {formatarCurta(datas[0])} a {formatarCurta(datas[6])}
+            </span>
+          ) : null}
+        </h3>
         <span className="text-xs text-slate-500">
           {onCelula ? 'Clique em uma célula para alterar · ' : ''}
           {escala.linhas.length} colaborador(es)
@@ -50,6 +61,11 @@ export default function GradeEscala({
                     <span className="block text-xs font-semibold uppercase tracking-wide">
                       {dia}
                     </span>
+                    {datas?.[i] ? (
+                      <span className="block text-[10px] font-normal text-slate-400">
+                        {formatarCurta(datas[i])}
+                      </span>
+                    ) : null}
                     {!escala.abertos[i] ? (
                       <span className="block text-[10px] font-normal text-slate-400">fechado</span>
                     ) : null}

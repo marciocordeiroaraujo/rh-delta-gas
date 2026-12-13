@@ -77,7 +77,10 @@ const api = {
   atualizacaoEstado: () => ipcRenderer.invoke('app:atualizacaoEstado'),
   atualizacaoVerificar: () => ipcRenderer.invoke('app:atualizacaoVerificar'),
   atualizacaoBaixar: () => ipcRenderer.invoke('app:atualizacaoBaixar'),
-  atualizacaoInstalar: () => ipcRenderer.invoke('app:atualizacaoInstalar')
+  atualizacaoInstalar: () => ipcRenderer.invoke('app:atualizacaoInstalar'),
+
+  inicioCiclo: () => ipcRenderer.invoke('escala:inicioCiclo'),
+  definirInicioCiclo: (data: string | null) => ipcRenderer.invoke('escala:definirInicioCiclo', data)
 }
 
 if (process.contextIsolated) {

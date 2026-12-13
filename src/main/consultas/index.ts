@@ -12,3 +12,4 @@ export { listarVolantes, alocarVolante, removerVolante, agendaDoGrupo } from './
 export { criarColaborador } from './cadastro'
 export { removerColaborador } from './remocao'
 export { salvarCicloLoja } from './rodizio'
+export { obterInicioCiclo, definirInicioCiclo } from './ciclo'

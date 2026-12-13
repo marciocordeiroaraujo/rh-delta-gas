@@ -5,6 +5,8 @@ import type { LojaEscala, ModoExportacaoPdf } from '../../../../preload/tipos'
 interface Props {
   loja: LojaEscala
   semana: number
+  /** Fase 12: intervalo de datas da semana (ex.: "07/12 a 13/12"). */
+  intervalo?: string | null
   onEditar?: () => void
   /** Exporta a escala em PDF (semana atual ou ciclo completo). */
   onExportar?: (modo: ModoExportacaoPdf) => void
@@ -33,6 +35,7 @@ function Horario({ dia, valor }: { dia: string; valor: string }): React.JSX.Elem
 export default function CartaoLoja({
   loja,
   semana,
+  intervalo,
   onEditar,
   onExportar,
   exportando = false
@@ -50,7 +53,8 @@ export default function CartaoLoja({
             </span>
           </div>
           <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
-            <MapPin size={12} /> Semana {semana} do ciclo · {loja.colaboradores} colaborador(es)
+            <MapPin size={12} /> Semana {semana} do ciclo
+            {intervalo ? ` (${intervalo})` : ''} · {loja.colaboradores} colaborador(es)
             {loja.ativos !== null ? ` · ${loja.ativos} ativos na folha` : ''}
           </p>
         </div>

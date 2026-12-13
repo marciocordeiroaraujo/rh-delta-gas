@@ -1,6 +1,14 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import type { EscalaSemana, LojaLista, ParametrosRh } from '../../../../preload/tipos'
+import {
+  datasDaSemana,
+  hojeIso,
+  intervaloDaSemana,
+  segundaDaSemanaNaVolta,
+  segundaFeira,
+  semanaDaData
+} from '../../utils/ciclo'
 import { limparCacheContagens } from '../../utils/contagemEmergencias'
 import { auditarEscala } from '../../utils/validadorCLT'
 import type { AvisoWhatsapp } from '../../utils/avisos'
@@ -19,29 +27,31 @@ import { useAcoesEscala } from './useAcoesEscala'
 import { useContagensEmergencia } from './useContagensEmergencia'
 
 interface Props {
-  /** Loja/semana escolhidas na lista de Lojas (ou na Visão Geral/Alertas). */
+  /** Loja escolhida na lista de Lojas (ou na Visão Geral/Alertas). */
   lojaInicial?: number | null
-  semanaInicial?: number
+  /** Semana do ciclo a abrir; `null` = semana de hoje. */
+  semanaInicial?: number | null
   /** Volta para a tela de onde a escala foi aberta. */
   onVoltar?: () => void
   /** Texto do botão de voltar (ex.: "Voltar para Lojas"). */
   rotuloVoltar?: string
-  /** Avisa o App qual semana está sendo vista (para manter ao trocar de loja). */
-  onSemanaEscolhida?: (semana: number) => void
 }
 
 export default function PaginaEscala({
   lojaInicial = null,
-  semanaInicial = 1,
+  semanaInicial = null,
   onVoltar,
-  rotuloVoltar = 'Voltar',
-  onSemanaEscolhida
+  rotuloVoltar = 'Voltar'
 }: Props): React.JSX.Element {
   const [regionais, setRegionais] = useState<string[]>([])
   const [lojas, setLojas] = useState<LojaLista[]>([])
   const [regional, setRegional] = useState('')
   const [lojaId, setLojaId] = useState<number | null>(lojaInicial)
-  const [semana, setSemana] = useState(semanaInicial)
+  /** Fase 12: data que está sendo vista e início do ciclo (segunda da Semana 1). */
+  const [dataReferencia, setDataReferencia] = useState(hojeIso())
+  const [inicioCiclo, setInicioCiclo] = useState<string | null>(null)
+  /** Semana do ciclo (1 a 6) da data escolhida. */
+  const semana = inicioCiclo ? semanaDaData(inicioCiclo, dataReferencia) : (semanaInicial ?? 1)
   const [escala, setEscala] = useState<EscalaSemana | null>(null)
   const [parametros, setParametros] = useState<ParametrosRh | null>(null)
   const [carregandoLojas, setCarregandoLojas] = useState(true)
@@ -64,6 +74,33 @@ export default function PaginaEscala({
       .then(setParametros)
       .catch(() => setParametros(null))
   }, [])
+
+  // Fase 12: descobre (ou define) o início do ciclo e posiciona na semana pedida.
+  // Roda só na montagem — depois quem manda na semana é a data escolhida.
+  const posicionado = useRef(false)
+  useEffect(() => {
+    if (posicionado.current) return
+    posicionado.current = true
+    let ativo = true
+    window.api
+      .inicioCiclo()
+      .then((inicio) => {
+        if (!ativo) return
+        const base = inicio ?? segundaFeira(hojeIso())
+        setInicioCiclo(base)
+        if (!inicio) void window.api.definirInicioCiclo(base)
+        const hoje = hojeIso()
+        const semanaPedida = semanaInicial ?? semanaDaData(base, hoje)
+        const inicioDaPedida = segundaDaSemanaNaVolta(base, semanaPedida, hoje)
+        // Se a semana pedida é a de hoje, o campo mostra a data de hoje.
+        setDataReferencia(inicioDaPedida === segundaFeira(hoje) ? hoje : inicioDaPedida)
+        setCarregandoEscala(true)
+      })
+      .catch(() => undefined)
+    return () => {
+      ativo = false
+    }
+  }, [semanaInicial])
 
   // Ao trocar a regional, recarrega a lista de lojas e mantém uma seleção válida.
   useEffect(() => {
@@ -119,8 +156,23 @@ export default function PaginaEscala({
 
   const escolherSemana = (valor: number): void => {
     setCarregandoEscala(true)
-    setSemana(valor)
-    onSemanaEscolhida?.(valor)
+    if (inicioCiclo) setDataReferencia(segundaDaSemanaNaVolta(inicioCiclo, valor, dataReferencia))
+  }
+
+  /** Escolhe um dia (ou qualquer data do mês) e mostra a semana em que ela cai. */
+  const escolherData = (valor: string): void => {
+    setCarregandoEscala(true)
+    setDataReferencia(valor)
+  }
+
+  /** Guarda o início do ciclo (segunda-feira da Semana 1). */
+  const definirInicio = (valor: string | null): void => {
+    const base = valor ?? segundaFeira(hojeIso())
+    setInicioCiclo(base)
+    setCarregandoEscala(true)
+    window.api
+      .definirInicioCiclo(base)
+      .catch((e) => setErro(e instanceof Error ? e.message : String(e)))
   }
 
   const escolherRegional = (valor: string): void => {
@@ -131,6 +183,9 @@ export default function PaginaEscala({
   const carregando = carregandoLojas || carregandoEscala
   const contagens = useContagensEmergencia(lojas, semana, recarregar)
   const escalaVisivel = escala && escala.loja.id === lojaId ? escala : null
+  /** Segunda-feira da semana mostrada (a semana que contém a data escolhida). */
+  const segundaSemana = inicioCiclo ? segundaFeira(dataReferencia) : null
+  const datasSemana = segundaSemana ? datasDaSemana(segundaSemana) : undefined
   const auditoria = useMemo(
     () => (escalaVisivel && parametros ? auditarEscala(escalaVisivel, parametros) : null),
     [escalaVisivel, parametros]
@@ -174,6 +229,10 @@ export default function PaginaEscala({
         onLoja={escolherLoja}
         semana={semana}
         onSemana={escolherSemana}
+        dataReferencia={dataReferencia}
+        onDataReferencia={escolherData}
+        inicioCiclo={inicioCiclo}
+        onInicioCiclo={definirInicio}
         contagens={contagens}
         onNovoColaborador={() => setNovoColaborador(true)}
       />
@@ -195,6 +254,7 @@ export default function PaginaEscala({
           <CartaoLoja
             loja={escalaVisivel.loja}
             semana={escalaVisivel.semana}
+            intervalo={segundaSemana ? intervaloDaSemana(segundaSemana) : null}
             onEditar={() => setEditarLoja(true)}
             onExportar={(modo) => void exportarPdf(modo, escalaVisivel.loja.id)}
             exportando={exportando}
@@ -218,6 +278,7 @@ export default function PaginaEscala({
             escala={escalaVisivel}
             celulas={auditoria?.celulas}
             dias={auditoria?.dias}
+            datas={datasSemana}
             onCelula={(colaboradorId, dia) => setSelecao({ colaboradorId, dia })}
           />
           <Legenda />

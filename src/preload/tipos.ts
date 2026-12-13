@@ -135,6 +135,9 @@ export interface ApiRh {
   atualizacaoVerificar: () => Promise<EstadoAtualizacao>
   atualizacaoBaixar: () => Promise<EstadoAtualizacao>
   atualizacaoInstalar: () => Promise<EstadoAtualizacao>
+  /** Fase 12: segunda-feira da Semana 1 do ciclo (ISO) ou null se não definida. */
+  inicioCiclo: () => Promise<string | null>
+  definirInicioCiclo: (data: string | null) => Promise<string | null>
 }
 
 /* ---------------------------- Fase 2: consultas ---------------------------- */
