@@ -1,0 +1,92 @@
+import { useMemo, useState } from 'react'
+import { AlertOctagon, CheckCircle2, ChevronDown, ChevronUp, ShieldAlert } from 'lucide-react'
+import type { EscalaSemana, ParametrosRh } from '../../../../preload/tipos'
+import { sugerirSolucoes } from '../../utils/sugestoesEmergencia'
+import type { ResultadoAuditoria } from '../../utils/tiposAuditoria'
+import CartaoSinal from './CartaoSinal'
+
+interface Props {
+  escala: EscalaSemana
+  parametros: ParametrosRh
+  auditoria: ResultadoAuditoria
+  /** Chamado depois de alocar o volante por uma sugestão (recarrega a escala). */
+  onVolanteAlocado?: () => void
+}
+
+export default function PainelEmergencias({
+  escala,
+  parametros,
+  auditoria,
+  onVolanteAlocado
+}: Props): React.JSX.Element {
+  const [aberto, setAberto] = useState(true)
+
+  const planos = useMemo(
+    () =>
+      auditoria.sinais.map((sinal) => ({
+        sinal,
+        sugestoes: sugerirSolucoes(sinal, { escala, parametros })
+      })),
+    [auditoria, escala, parametros]
+  )
+
+  const total = planos.length
+  const semSinais = total === 0
+
+  return (
+    <section
+      className={`overflow-hidden rounded-xl border shadow-sm ${
+        semSinais ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-white'
+      }`}
+    >
+      <div className="flex flex-wrap items-center gap-2 px-4 py-2.5">
+        {semSinais ? (
+          <CheckCircle2 size={16} className="text-emerald-600" />
+        ) : (
+          <ShieldAlert size={16} className="text-rose-600" />
+        )}
+        <h3 className="text-sm font-semibold text-slate-700">Sinais de emergência da semana</h3>
+
+        {!semSinais ? (
+          <div className="flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-700">
+              <AlertOctagon size={11} />
+              {auditoria.criticos} crítico(s)
+            </span>
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-700">
+              {auditoria.alertas} alerta(s)
+            </span>
+          </div>
+        ) : (
+          <span className="text-xs text-emerald-700">
+            Nenhum conflito encontrado na semana {escala.semana}.
+          </span>
+        )}
+
+        {!semSinais ? (
+          <button
+            type="button"
+            onClick={() => setAberto((valor) => !valor)}
+            className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
+          >
+            {aberto ? 'Recolher' : 'Ver detalhes'}
+            {aberto ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          </button>
+        ) : null}
+      </div>
+
+      {aberto && !semSinais ? (
+        <div className="space-y-2 border-t border-slate-200 bg-slate-50/60 p-3">
+          {planos.map(({ sinal, sugestoes }) => (
+            <CartaoSinal
+              key={sinal.id}
+              sinal={sinal}
+              sugestoes={sugestoes}
+              onVolanteAlocado={onVolanteAlocado}
+            />
+          ))}
+        </div>
+      ) : null}
+    </section>
+  )
+}

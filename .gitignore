@@ -1,0 +1,15 @@
+node_modules
+dist
+out
+.DS_Store
+.eslintcache
+*.log*
+
+# Mapa de contexto local do agente (não integrar ao app nem versionar)
+MAPA_PROJETO.md
+
+# Dados de pessoas (não versionar) e temporários de build/release
+dados_rh.xlsx
+latest.json
+.env
+.env.*

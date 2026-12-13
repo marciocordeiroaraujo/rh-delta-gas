@@ -1,0 +1,77 @@
+appId: br.com.deltagas.rh
+productName: RH Delta Gas - Escalas
+copyright: Copyright © 2026 Delta Gás
+
+directories:
+  buildResources: build
+  output: dist
+
+# Só o app compilado (out/) e as dependências de produção entram no pacote.
+files:
+  - '!**/.vscode/*'
+  - '!src/**'
+  - '!electron.vite.config.{js,ts,mjs,cjs}'
+  - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md,MAPA_PROJETO.md}'
+  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
+  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  - '!dados_rh.xlsx'
+  - '!supabase/**'
+  - '!**/*.log'
+  - '!**/*.map'
+
+asarUnpack:
+  - resources/**
+  - '**/node_modules/sql.js/dist/sql-wasm.wasm'
+
+# Copiados para <app>/resources — usados por database.ts e servicos.ts no app empacotado.
+extraResources:
+  - from: dados_rh.xlsx
+    to: dados_rh.xlsx
+  - from: node_modules/sql.js/dist/sql-wasm.wasm
+    to: sql-wasm.wasm
+
+win:
+  executableName: rh-delta-gas
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+
+nsis:
+  artifactName: ${productName} ${version} - Instalador.${ext}
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  installerLanguages:
+    - pt_BR
+  multiLanguageInstaller: false
+  deleteAppDataOnUninstall: false
+
+portable:
+  artifactName: ${productName} ${version} - Portatil.${ext}
+  requestExecutionLevel: user
+
+mac:
+  entitlementsInherit: build/entitlements.mac.plist
+  extendInfo:
+    - NSCameraUsageDescription: Application requests access to the device's camera.
+    - NSMicrophoneUsageDescription: Application requests access to the device's microphone.
+    - NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
+    - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
+  notarize: false
+
+linux:
+  target:
+    - AppImage
+  category: Utility
+
+npmRebuild: false

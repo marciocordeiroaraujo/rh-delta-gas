@@ -1,0 +1,15 @@
+# =============================================================================
+# Configuração local/CLI das Edge Functions (não entra no .exe).
+# Deploy:
+#   $env:SUPABASE_ACCESS_TOKEN='<token pessoal>'
+#   npx supabase functions deploy asaas-checkout --project-ref <ref> --use-api
+#   npx supabase functions deploy asaas-webhook  --project-ref <ref> --use-api --no-verify-jwt
+#   npx supabase secrets set ASAAS_API_KEY="<chave>" ASAAS_WEBHOOK_TOKEN="<token do webhook>" --project-ref <ref>
+# =============================================================================
+project_id = "oeqyqodhgvayjtjcguoh"
+
+[functions.asaas-checkout]
+verify_jwt = true
+
+[functions.asaas-webhook]
+verify_jwt = false
