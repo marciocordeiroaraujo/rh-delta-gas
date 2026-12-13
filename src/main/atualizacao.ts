@@ -27,8 +27,8 @@ import {
 import { basename, dirname, join } from 'path'
 import { salvar as salvarBanco } from './database'
 
-/** Repositório das atualizações (ajuste se o usuário do GitHub for outro). */
-const REPO_PADRAO = 'marcioa4raujo/rh-delta-gas'
+/** Repositório das atualizações (conta do GitHub que hospeda o app e as versões). */
+const REPO_PADRAO = 'marciocordeiroaraujo/rh-delta-gas'
 
 export type FaseAtualizacao =
   | 'ocioso'

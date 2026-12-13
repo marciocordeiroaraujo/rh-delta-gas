@@ -14,7 +14,7 @@ import { createReadStream, readdirSync, readFileSync, statSync, writeFileSync } 
 import { request } from 'node:https'
 import { join } from 'node:path'
 
-const REPO = process.env.GITHUB_REPO ?? 'marcioa4raujo/rh-delta-gas'
+const REPO = process.env.GITHUB_REPO ?? 'marciocordeiroaraujo/rh-delta-gas'
 const TOKEN = process.env.GITHUB_TOKEN ?? ''
 const RAIZ = process.cwd()
 const DIST = join(RAIZ, 'dist')
