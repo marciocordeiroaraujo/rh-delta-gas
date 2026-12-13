@@ -114,6 +114,49 @@ function urlDoManifesto(): string {
   return `https://github.com/${REPO_PADRAO}/releases/latest/download/latest.json`
 }
 
+async function buscarJson<T>(url: string, cabecalhos?: Record<string, string>): Promise<T> {
+  const resposta = await fetch(url, { cache: 'no-store', headers: cabecalhos })
+  if (!resposta.ok) throw new Error(`resposta ${resposta.status}`)
+  return (await resposta.json()) as T
+}
+
+interface AssetGitHub {
+  name?: string
+  url?: string
+}
+
+/**
+ * Lê o manifesto da versão publicada.
+ *
+ * O endereço `releases/latest/download/latest.json` passa pela CDN do GitHub, que
+ * pode devolver a versão anterior por vários minutos depois de uma publicação.
+ * Por isso a primeira tentativa é pela **API** (sempre atual) e o endereço público
+ * fica como reserva — assim ninguém fica preso a um manifesto velho.
+ */
+async function lerManifesto(): Promise<UltimaVersao> {
+  const customizado = process.env.RH_UPDATE_URL?.trim()
+  if (customizado) return buscarJson<UltimaVersao>(customizado)
+
+  try {
+    const cabecalhos = { Accept: 'application/vnd.github+json', 'User-Agent': 'RH-Delta-Gas' }
+    const release = await buscarJson<{ assets?: AssetGitHub[] }>(
+      `https://api.github.com/repos/${REPO_PADRAO}/releases/latest`,
+      cabecalhos
+    )
+    const asset = (release.assets ?? []).find((item) => item.name === 'latest.json')
+    if (!asset?.url) throw new Error('a publicação não tem o arquivo latest.json')
+    const manifesto = await buscarJson<UltimaVersao>(asset.url, {
+      Accept: 'application/octet-stream',
+      'User-Agent': 'RH-Delta-Gas'
+    })
+    console.log('[atualizacao] manifesto lido pela API do GitHub (sem cache).')
+    return manifesto
+  } catch (erro) {
+    console.warn('[atualizacao] API do GitHub não respondeu, tentando o endereço público:', erro)
+    return buscarJson<UltimaVersao>(urlDoManifesto())
+  }
+}
+
 function avisar(): void {
   BrowserWindow.getAllWindows().forEach((janela) => {
     if (!janela.isDestroyed()) janela.webContents.send('app:atualizacao', estado)
@@ -150,9 +193,7 @@ export async function verificarAtualizacao(): Promise<EstadoAtualizacao> {
 
   atualizar({ fase: 'verificando', erro: null })
   try {
-    const resposta = await fetch(urlDoManifesto(), { cache: 'no-store' })
-    if (!resposta.ok) throw new Error(`GitHub respondeu ${resposta.status}`)
-    dadosRemotos = (await resposta.json()) as UltimaVersao
+    dadosRemotos = await lerManifesto()
 
     const nova = String(dadosRemotos.versao ?? '')
     if (!nova || compararVersoes(nova, estado.versaoAtual) <= 0) {
@@ -292,35 +333,15 @@ async function trocarPortatil(atual: string, novo: string): Promise<boolean> {
   ]
   writeFileSync(script, comandos.join('\r\n'), 'utf8')
 
-  return new Promise<boolean>((resolve) => {
+  const iniciou = await iniciarProcesso('cmd.exe', ['/c', script])
+  if (!iniciou) {
     try {
-      const processo = spawn('cmd.exe', ['/c', script], {
-        detached: true,
-        stdio: 'ignore',
-        windowsHide: true
-      })
-      processo.once('error', () => {
-        try {
-          unlinkSync(copia)
-        } catch {
-          /* nada a limpar */
-        }
-        resolve(false)
-      })
-      processo.once('spawn', () => {
-        processo.unref()
-        resolve(true)
-      })
-    } catch (erro) {
-      console.error('[atualizacao] não consegui iniciar a troca do portátil:', erro)
-      try {
-        unlinkSync(copia)
-      } catch {
-        /* nada a limpar */
-      }
-      resolve(false)
+      unlinkSync(copia)
+    } catch {
+      /* nada a limpar */
     }
-  })
+  }
+  return iniciou
 }
 
 /** Último recurso: salva o arquivo novo em Downloads e abre a pasta. */
@@ -345,30 +366,50 @@ function encerrarParaAtualizar(): void {
   setTimeout(() => app.exit(0), 5000)
 }
 
-/** Inicia o instalador baixado; `false` se o Windows recusar o arquivo. */
-function abrirInstalador(caminho: string): Promise<boolean> {
+/** Inicia um programa em segundo plano; `false` se o Windows recusar. */
+function iniciarProcesso(arquivo: string, argumentos: string[]): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
     try {
-      const processo = spawn(caminho, ['--updated', '/S'], {
+      const processo = spawn(arquivo, argumentos, {
         detached: true,
         stdio: 'ignore',
         windowsHide: true
       })
       processo.once('error', (erro) => {
-        console.error('[atualizacao] erro ao iniciar o instalador:', erro)
+        console.error('[atualizacao] não consegui iniciar', arquivo, erro)
         resolve(false)
       })
       processo.once('spawn', () => {
         processo.unref()
-        console.log('[atualizacao] instalador iniciado')
         resolve(true)
       })
     } catch (erro) {
       // `spawn` pode falhar na hora (arquivo inválido, por exemplo).
-      console.error('[atualizacao] não consegui abrir o instalador:', erro)
+      console.error('[atualizacao] não consegui iniciar', arquivo, erro)
       resolve(false)
     }
   })
+}
+
+/**
+ * Instalado: um script roda o instalador em modo silencioso e, quando ele
+ * termina, **reabre o programa** — o instalador assistido não reinicia o app
+ * sozinho. `--updated` faz o instalador fechar a instância aberta em vez de
+ * pedir para fechar; `/S` não mostra nada ao usuário.
+ */
+function scriptDeAtualizacao(instalador: string): string {
+  const script = join(app.getPath('temp'), 'rh-delta-gas-update', 'atualizar-aplicativo.cmd')
+  writeFileSync(
+    script,
+    [
+      '@echo off',
+      `start /wait "" "${instalador}" --updated /S`,
+      `start "" "${process.execPath}"`,
+      ''
+    ].join('\r\n'),
+    'utf8'
+  )
+  return script
 }
 
 /**
@@ -397,7 +438,7 @@ export async function instalarAtualizacao(): Promise<EstadoAtualizacao> {
   }
 
   // Instalado: o instalador troca os arquivos na mesma pasta e mantém %APPDATA%.
-  const iniciou = await abrirInstalador(arquivo)
+  const iniciou = await iniciarProcesso('cmd.exe', ['/c', scriptDeAtualizacao(arquivo)])
   if (iniciou) {
     atualizar({ fase: 'baixado', erro: null, manual: false })
     encerrarParaAtualizar()

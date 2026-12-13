@@ -110,74 +110,90 @@ function enviarAsset(releaseId, caminho, nome) {
 }
 
 const arquivos = readdirSync(DIST)
-const achar = (alvo) => arquivos.find((nome) => nome.includes(alvo) && nome.endsWith('.exe'))
+/** Escolhe o executável da versão atual (a pasta dist pode ter versões antigas). */
+const achar = (alvo) =>
+  arquivos.find((nome) => nome.includes(alvo) && nome.includes(versao) && nome.endsWith('.exe'))
 const nomeInstalador = achar('Instalador')
 const nomePortatil = achar('Portatil')
 
 if (!nomeInstalador) {
-  console.error(`Não achei o instalador em ${DIST}. Rode "npm run build:win" antes.`)
+  console.error(`Não achei o instalador da versão ${versao} em ${DIST}. Rode "npm run build:win" antes.`)
   process.exit(1)
 }
 
-const urlDoAsset = (nome) =>
-  `https://github.com/${REPO}/releases/download/${tag}/${encodeURIComponent(nome)}`
-
 const caminhoInstalador = join(DIST, nomeInstalador)
-const manifesto = {
-  versao,
-  notas,
-  publicadoEm: new Date().toISOString(),
-  instalador: {
-    url: urlDoAsset(nomeInstalador),
-    tamanho: statSync(caminhoInstalador).size,
-    sha256: await sha256(caminhoInstalador)
-  }
-}
-
-if (nomePortatil) {
-  const caminhoPortatil = join(DIST, nomePortatil)
-  manifesto.portatil = {
-    url: urlDoAsset(nomePortatil),
-    tamanho: statSync(caminhoPortatil).size,
-    sha256: await sha256(caminhoPortatil)
-  }
-}
-
-const caminhoManifesto = join(DIST, 'latest.json')
-writeFileSync(caminhoManifesto, `${JSON.stringify(manifesto, null, 2)}\n`, 'utf8')
+const caminhoPortatil = nomePortatil ? join(DIST, nomePortatil) : null
 
 console.log(`Publicando ${tag} em ${REPO}...`)
 
 let release
 try {
-  release = await api('GET', `/repos/${REPO}/releases/tags/${tag}`)
-  console.log(`  Release ${tag} já existia (id ${release.id}); vou reaproveitar.`)
+  const antiga = await api('GET', `/repos/${REPO}/releases/tags/${tag}`)
+  await api('DELETE', `/repos/${REPO}/releases/${antiga.id}`)
+  console.log(`  Release ${tag} anterior removida (id ${antiga.id}); vou publicar do zero.`)
+  try {
+    await api('DELETE', `/repos/${REPO}/git/refs/tags/${tag}`)
+  } catch {
+    /* a tag já não existia */
+  }
 } catch {
-  release = await api('POST', `/repos/${REPO}/releases`, {
-    tag_name: tag,
-    name: tag,
-    body: notas,
-    draft: false,
-    prerelease: false
-  })
-  console.log(`  Release ${tag} criada (id ${release.id}).`)
+  /* ainda não existia release para esta versão */
 }
 
-const existentes = await api('GET', `/repos/${REPO}/releases/${release.id}/assets`)
-const apagarAntigo = async (nome) => {
-  const achado = existentes.find((asset) => asset.name === nome)
-  if (achado) {
-    await api('DELETE', `/repos/${REPO}/releases/assets/${achado.id}`)
-    console.log(`  - ${nome} (versão anterior) removido`)
+release = await api('POST', `/repos/${REPO}/releases`, {
+  tag_name: tag,
+  name: tag,
+  body: notas,
+  draft: false,
+  prerelease: false
+})
+console.log(`  Release ${tag} criada (id ${release.id}).`)
+
+// O GitHub normaliza o nome do arquivo enviado (troca espaços por pontos), então a
+// URL do manifesto é montada com o nome que ele devolve — nunca com o nome local.
+const assetInstalador = await enviarAsset(release.id, caminhoInstalador, nomeInstalador)
+const assetPortatil = caminhoPortatil
+  ? await enviarAsset(release.id, caminhoPortatil, nomePortatil)
+  : null
+
+const urlDoAsset = (nome) =>
+  `https://github.com/${REPO}/releases/download/${tag}/${encodeURIComponent(nome)}`
+
+/** Confere se o arquivo chegou inteiro no GitHub. */
+function conferirTamanho(asset, tamanhoLocal) {
+  if (Number(asset.size) !== Number(tamanhoLocal)) {
+    throw new Error(
+      `O GitHub recebeu ${asset.size} bytes, mas o arquivo local tem ${tamanhoLocal}. ` +
+        'A publicação ficou inconsistente — rode o publicar de novo.'
+    )
   }
 }
 
-for (const nome of [nomeInstalador, nomePortatil, 'latest.json']) {
-  if (nome) await apagarAntigo(nome)
+const manifesto = {
+  versao,
+  notas,
+  publicadoEm: new Date().toISOString(),
+  instalador: {
+    url: urlDoAsset(assetInstalador.name),
+    tamanho: statSync(caminhoInstalador).size,
+    sha256: await sha256(caminhoInstalador)
+  }
 }
-await enviarAsset(release.id, caminhoInstalador, nomeInstalador)
-if (nomePortatil) await enviarAsset(release.id, join(DIST, nomePortatil), nomePortatil)
+conferirTamanho(assetInstalador, manifesto.instalador.tamanho)
+
+if (assetPortatil && caminhoPortatil) {
+  manifesto.portatil = {
+    url: urlDoAsset(assetPortatil.name),
+    tamanho: statSync(caminhoPortatil).size,
+    sha256: await sha256(caminhoPortatil)
+  }
+  conferirTamanho(assetPortatil, manifesto.portatil.tamanho)
+}
+
+const caminhoManifesto = join(DIST, 'latest.json')
+writeFileSync(caminhoManifesto, `${JSON.stringify(manifesto, null, 2)}\n`, 'utf8')
 await enviarAsset(release.id, caminhoManifesto, 'latest.json')
+console.log(`  nome no GitHub: ${assetInstalador.name}`)
 
 console.log('Pronto! O botão de atualização já aparece para quem tem versão anterior.')
 console.log(`https://github.com/${REPO}/releases/tag/${tag}`)
