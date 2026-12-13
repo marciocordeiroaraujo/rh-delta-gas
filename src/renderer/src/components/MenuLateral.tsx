@@ -1,13 +1,4 @@
-import {
-  AlertOctagon,
-  AlertTriangle,
-  Bus,
-  Clock,
-  LayoutDashboard,
-  Store,
-  Users,
-  Wallet
-} from 'lucide-react'
+import { AlertTriangle, Clock, LayoutDashboard, Store, Users, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 export type Aba =
@@ -21,8 +12,11 @@ export type Aba =
   | 'horarios'
   | 'assinaturas'
 
+/** Itens que aparecem no menu lateral. */
+type ItemAba = 'visao' | 'alertas' | 'lojas' | 'colaboradores' | 'horarios' | 'assinaturas'
+
 interface ItemMenu {
-  id: Exclude<Aba, 'escala'>
+  id: ItemAba
   rotulo: string
   icone: LucideIcon
   /** Só aparece para administrador. */
@@ -30,14 +24,12 @@ interface ItemMenu {
 }
 
 /**
- * A Escala Visual não é um item do menu: ela é aberta clicando em uma loja,
- * porque cada loja tem a sua própria escala.
+ * Menu enxuto: a Escala Visual abre pela loja, os volantes ficaram dentro de
+ * Colaboradores e os alertas + emergências críticas são uma tela só.
  */
 const ITENS: ItemMenu[] = [
   { id: 'visao', rotulo: 'Visão Geral', icone: LayoutDashboard },
-  { id: 'alertas', rotulo: 'Alertas', icone: AlertTriangle },
-  { id: 'criticos', rotulo: 'Emergências críticas', icone: AlertOctagon },
-  { id: 'volantes', rotulo: 'Volantes', icone: Bus },
+  { id: 'alertas', rotulo: 'Alertas e emergências', icone: AlertTriangle },
   { id: 'lojas', rotulo: 'Lojas', icone: Store },
   { id: 'colaboradores', rotulo: 'Colaboradores', icone: Users },
   { id: 'horarios', rotulo: 'Horários-Padrão', icone: Clock },
@@ -75,8 +67,13 @@ export default function MenuLateral({
       <nav className="flex-1 space-y-1 p-3">
         {itens.map((item) => {
           const Icone = item.icone
-          // A escala de uma loja mantém "Lojas" aceso no menu.
-          const ativo = aba === item.id || (item.id === 'lojas' && aba === 'escala')
+          // Telas que "moraram" em outro item mantêm o menu aceso:
+          // escala de uma loja → Lojas; emergências críticas → Alertas; volantes → Colaboradores.
+          const ativo =
+            aba === item.id ||
+            (item.id === 'lojas' && aba === 'escala') ||
+            (item.id === 'alertas' && aba === 'criticos') ||
+            (item.id === 'colaboradores' && aba === 'volantes')
           const rotulo =
             item.id === 'lojas' && totalLojas ? `${item.rotulo} (${totalLojas})` : item.rotulo
           return (

@@ -2,8 +2,8 @@
  * Fase 11 — primeira coisa da Escala Visual: as funções (cargos) e quem está
  * na loja em cada uma, com turno, folgas da semana e situação.
  */
-import { Fragment } from 'react'
-import { UserRound, Users } from 'lucide-react'
+import { Fragment, useState } from 'react'
+import { ChevronDown, ChevronUp, UserRound, Users } from 'lucide-react'
 import type { EscalaSemana, LinhaEscala } from '../../../../preload/tipos'
 
 interface Props {
@@ -60,6 +60,7 @@ function agrupar(linhas: LinhaEscala[]): Grupo[] {
 export default function TabelaFuncoes({ escala }: Props): React.JSX.Element {
   const grupos = agrupar(escala.linhas)
   const total = escala.linhas.length
+  const [aberto, setAberto] = useState(true)
 
   return (
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -70,9 +71,19 @@ export default function TabelaFuncoes({ escala }: Props): React.JSX.Element {
           {grupos.length} função(ões) · {total} colaborador(es)
         </span>
         <span className="ml-auto text-xs text-slate-400">{escala.loja.nome}</span>
+        <button
+          type="button"
+          onClick={() => setAberto((valor) => !valor)}
+          title={aberto ? 'Esconder as funções e a equipe' : 'Exibir as funções e a equipe'}
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1 text-[11px] font-bold text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+        >
+          {aberto ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+          {aberto ? 'Esconder' : 'Exibir'}
+        </button>
       </div>
 
-      <div className="overflow-x-auto">
+      {!aberto ? null : (
+        <div className="overflow-x-auto">
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="bg-slate-50">
@@ -101,7 +112,8 @@ export default function TabelaFuncoes({ escala }: Props): React.JSX.Element {
             )}
           </tbody>
         </table>
-      </div>
+        </div>
+      )}
     </section>
   )
 }

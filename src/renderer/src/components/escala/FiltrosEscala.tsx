@@ -1,5 +1,4 @@
 import { CalendarDays, Sparkles, UserPlus } from 'lucide-react'
-import type { LojaLista } from '../../../../preload/tipos'
 import {
   hojeIso,
   intervaloDaSemana,
@@ -8,25 +7,20 @@ import {
   segundaDaSemanaNaVolta,
   semanaDaData
 } from '../../utils/ciclo'
-import type { ContagemEmergencia } from '../../utils/contagemEmergencias'
-import Seletor from '../ui/Seletor'
-import SeletorLoja from './SeletorLoja'
+import { formatarNumero } from '../../lib/formato'
 
 interface Props {
-  regionais: string[]
-  regional: string
-  onRegional: (valor: string) => void
-  lojas: LojaLista[]
-  lojaId: number | null
-  onLoja: (id: number) => void
   semana: number
   onSemana: (semana: number) => void
+  /** Nome da loja que está sendo montada (só para identificar na tela). */
+  lojaNome?: string
+  /** Total de colaboradores da loja (mostrado no cabeçalho). */
+  lojaColaboradores?: number
   /** Fase 12 — data que está sendo vista e início do ciclo (segunda da Semana 1). */
   dataReferencia: string
   onDataReferencia: (data: string) => void
   inicioCiclo: string | null
   onInicioCiclo: (data: string | null) => void
-  contagens?: Record<number, ContagemEmergencia>
   /** Abre o cadastro de um novo colaborador já na loja escolhida. */
   onNovoColaborador?: () => void
   /** Fase 13: abre a geração automática da escala da loja. */
@@ -40,19 +34,14 @@ const CAMPO =
   'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 outline-none transition focus:border-blue-400'
 
 export default function FiltrosEscala({
-  regionais,
-  regional,
-  onRegional,
-  lojas,
-  lojaId,
-  onLoja,
   semana,
   onSemana,
+  lojaNome,
+  lojaColaboradores,
   dataReferencia,
   onDataReferencia,
   inicioCiclo,
   onInicioCiclo,
-  contagens,
   onNovoColaborador,
   onGerarAutomatica
 }: Props): React.JSX.Element {
@@ -85,18 +74,13 @@ export default function FiltrosEscala({
           </div>
         </div>
       ) : null}
-      <div className="grid gap-4 md:grid-cols-[220px_1fr]">
-        <Seletor
-          rotulo="Regional"
-          valor={regional}
-          onChange={onRegional}
-          opcoes={[
-            { valor: '', rotulo: `Todas as regionais (${regionais.length})` },
-            ...regionais.map((r) => ({ valor: r, rotulo: r }))
-          ]}
-        />
-        <SeletorLoja lojas={lojas} valor={lojaId} onSelecionar={onLoja} contagens={contagens} />
-      </div>
+      {lojaNome ? (
+        <p className="mb-3 text-xs text-slate-500">
+          <strong className="text-slate-700">{lojaNome}</strong>
+          {lojaColaboradores ? ` · ${formatarNumero(lojaColaboradores)} colaborador(es)` : ''} ·
+          para trocar de loja, volte em <strong>Lojas</strong> no menu
+        </p>
+      ) : null}
 
       {/* Fase 12: escolher a data (dia/mês) e ver o início do ciclo */}
       <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-slate-100 pt-3">
@@ -145,6 +129,11 @@ export default function FiltrosEscala({
 
       <div className="mt-4">
         <span className={ROTULO}>Semana do ciclo de folgas</span>
+        {inicioCiclo ? (
+          <p className="mb-2 text-xs font-semibold text-slate-600">
+            Semana {semana} · {intervaloDaSemana(segundaDaSemanaNaVolta(inicioCiclo, semana, dataReferencia))}
+          </p>
+        ) : null}
         <div className="flex flex-wrap gap-2">
           {SEMANAS.map((s) => {
             const ativo = s === semana

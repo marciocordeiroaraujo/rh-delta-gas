@@ -20,6 +20,8 @@ export default function PainelEmergencias({
   onVolanteAlocado
 }: Props): React.JSX.Element {
   const [aberto, setAberto] = useState(true)
+  /** Fase 14: painel inteiro visível ou recolhido (só o cabeçalho fica). */
+  const [visivel, setVisivel] = useState(true)
 
   const planos = useMemo(
     () =>
@@ -66,16 +68,28 @@ export default function PainelEmergencias({
         {!semSinais ? (
           <button
             type="button"
-            onClick={() => setAberto((valor) => !valor)}
-            className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
+            onClick={() => setVisivel((valor) => !valor)}
+            title={visivel ? 'Esconder os sinais da semana' : 'Exibir os sinais da semana'}
+            className="ml-auto inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1 text-[11px] font-bold text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
           >
-            {aberto ? 'Recolher' : 'Ver detalhes'}
+            {visivel ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+            {visivel ? 'Esconder' : 'Exibir'}
+          </button>
+        ) : null}
+
+        {visivel && !semSinais ? (
+          <button
+            type="button"
+            onClick={() => setAberto((valor) => !valor)}
+            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
+          >
+            {aberto ? 'Recolher detalhes' : 'Ver detalhes'}
             {aberto ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </button>
         ) : null}
       </div>
 
-      {aberto && !semSinais ? (
+      {visivel && aberto && !semSinais ? (
         <div className="space-y-2 border-t border-slate-200 bg-slate-50/60 p-3">
           {planos.map(({ sinal, sugestoes }) => (
             <CartaoSinal

@@ -1,11 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, ClipboardPlus, Loader2, RefreshCw, Repeat } from 'lucide-react'
+import {
+  AlertTriangle,
+  ClipboardPlus,
+  Loader2,
+  RefreshCw,
+  Repeat
+} from 'lucide-react'
 import type { ColaboradorLista, LojaLista, ParametrosRh } from '../../../../preload/tipos'
 import {
   contarEmergencias,
   limparCacheContagens,
   type ContagemEmergencia
 } from '../../utils/contagemEmergencias'
+import { hojeIso, intervaloDaSemana, segundaDaSemanaNaVolta, segundaFeira } from '../../utils/ciclo'
 import { formatarNumero } from '../../lib/formato'
 import Seletor from '../ui/Seletor'
 import CardsResumo, { type DestinoResumo } from '../visao/CardsResumo'
@@ -32,6 +39,10 @@ export default function PaginaVisaoGeral({ onAbrirEscala, onAbrirAba }: Props): 
   const [filtro, setFiltro] = useState<FiltroAtencao>('problemas')
   const [acao, setAcao] = useState<'ausencia' | 'folga' | null>(null)
   const [recarregar, setRecarregar] = useState(0)
+  /** Início do ciclo (segunda da Semana 1) para mostrar as datas das semanas. */
+  const [inicioCiclo, setInicioCiclo] = useState<string | null>(null)
+  /** Lista "lojas que precisam de atenção" aberta ou recolhida. */
+  const [mostrarAtencao, setMostrarAtencao] = useState(true)
 
   useEffect(() => {
     let ativo = true
@@ -39,14 +50,20 @@ export default function PaginaVisaoGeral({ onAbrirEscala, onAbrirAba }: Props): 
       window.api.regionais(),
       window.api.lojas(),
       window.api.colaboradores(),
-      window.api.parametros()
+      window.api.parametros(),
+      window.api.inicioCiclo()
     ])
-      .then(([listaRegionais, listaLojas, listaColaboradores, params]) => {
+      .then(([listaRegionais, listaLojas, listaColaboradores, params, ciclo]) => {
         if (!ativo) return
         setRegionais(listaRegionais)
         setLojas(listaLojas)
         setColaboradores(listaColaboradores)
         setParametros(params)
+        // Sem início de ciclo definido, sugere a segunda-feira desta semana
+        // (mesma regra da Escala Visual) para as semanas mostrarem as datas.
+        const base = ciclo ?? segundaFeira(hojeIso())
+        setInicioCiclo(base)
+        if (!ciclo) void window.api.definirInicioCiclo(base)
       })
       .catch((e) => {
         if (ativo) setErro(e instanceof Error ? e.message : String(e))
@@ -141,21 +158,41 @@ export default function PaginaVisaoGeral({ onAbrirEscala, onAbrirAba }: Props): 
             <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">
               Semana do ciclo de folgas
             </span>
+            {inicioCiclo ? (
+              <p className="mb-2 text-xs font-semibold text-slate-600">
+                Semana {semana} · {intervaloDaSemana(segundaDaSemanaNaVolta(inicioCiclo, semana, hojeIso()))}
+              </p>
+            ) : null}
             <div className="flex flex-wrap gap-2">
-              {SEMANAS.map((valor) => (
-                <button
-                  key={valor}
-                  type="button"
-                  onClick={() => trocarSemana(valor)}
-                  className={`rounded-lg border px-4 py-2 text-sm font-semibold transition ${
-                    valor === semana
-                      ? 'border-blue-600 bg-blue-600 text-white shadow-sm'
-                      : 'border-slate-300 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700'
-                  }`}
-                >
-                  Semana {valor}
-                </button>
-              ))}
+              {SEMANAS.map((valor) => {
+                const segunda = inicioCiclo
+                  ? segundaDaSemanaNaVolta(inicioCiclo, valor, hojeIso())
+                  : null
+                return (
+                  <button
+                    key={valor}
+                    type="button"
+                    onClick={() => trocarSemana(valor)}
+                    title={segunda ? `Semana ${valor}: ${intervaloDaSemana(segunda)}` : undefined}
+                    className={`rounded-lg border px-3 py-1.5 text-sm font-semibold transition ${
+                      valor === semana
+                        ? 'border-blue-600 bg-blue-600 text-white shadow-sm'
+                        : 'border-slate-300 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700'
+                    }`}
+                  >
+                    <span className="block text-left">Semana {valor}</span>
+                    {segunda ? (
+                      <span
+                        className={`block text-left text-[11px] font-normal ${
+                          valor === semana ? 'text-white/80' : 'text-slate-400'
+                        }`}
+                      >
+                        {intervaloDaSemana(segunda)}
+                      </span>
+                    ) : null}
+                  </button>
+                )
+              })}
             </div>
           </div>
           <Seletor
@@ -226,6 +263,8 @@ export default function PaginaVisaoGeral({ onAbrirEscala, onAbrirAba }: Props): 
         onFiltro={setFiltro}
         onAbrir={(lojaId) => onAbrirEscala(lojaId, semana)}
         carregando={carregando}
+        aberto={mostrarAtencao}
+        onAlternar={() => setMostrarAtencao((valor) => !valor)}
       />
 
       {acao && parametros ? (

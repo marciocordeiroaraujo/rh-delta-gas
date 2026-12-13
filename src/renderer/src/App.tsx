@@ -13,7 +13,6 @@ import PaginaEscala from './components/paginas/PaginaEscala'
 import PaginaHorarios from './components/paginas/PaginaHorarios'
 import PaginaLojas from './components/paginas/PaginaLojas'
 import PaginaVisaoGeral from './components/paginas/PaginaVisaoGeral'
-import PaginaVolantes from './components/paginas/PaginaVolantes'
 import type { DestinoResumo } from './components/visao/CardsResumo'
 
 const TITULOS: Record<Aba, { titulo: string; subtitulo: string }> = {
@@ -22,8 +21,8 @@ const TITULOS: Record<Aba, { titulo: string; subtitulo: string }> = {
     subtitulo: 'Resumo das lojas, emergências e comandos rápidos do RH'
   },
   alertas: {
-    titulo: 'Alertas',
-    subtitulo: 'Pontos de atenção da semana em todas as lojas'
+    titulo: 'Alertas e emergências',
+    subtitulo: 'Pontos de atenção e conflitos críticos da semana em todas as lojas'
   },
   criticos: {
     titulo: 'Emergências críticas',
@@ -34,7 +33,7 @@ const TITULOS: Record<Aba, { titulo: string; subtitulo: string }> = {
     subtitulo: 'Semana a semana, quem trabalha e quem folga em cada loja'
   },
   volantes: {
-    titulo: 'Volantes',
+    titulo: 'Volantes regionais',
     subtitulo: 'Agenda real dos volantes regionais por grupo e semana'
   },
   lojas: {
@@ -43,7 +42,7 @@ const TITULOS: Record<Aba, { titulo: string; subtitulo: string }> = {
   },
   colaboradores: {
     titulo: 'Colaboradores',
-    subtitulo: 'Equipe, situação na folha, férias e afastamentos'
+    subtitulo: 'Equipe, situação na folha, férias, afastamentos e volantes'
   },
   horarios: {
     titulo: 'Horários-Padrão',
@@ -212,11 +211,13 @@ export default function App(): React.JSX.Element {
           {aba === 'visao' ? (
             <PaginaVisaoGeral onAbrirEscala={abrirEscala} onAbrirAba={abrirResumo} />
           ) : null}
-          {aba === 'alertas' ? (
-            <PaginaAlertas tipoInicial="alerta" onAbrirEscala={abrirEscala} />
-          ) : null}
-          {aba === 'criticos' ? (
-            <PaginaAlertas tipoInicial="critico" onAbrirEscala={abrirEscala} />
+          {aba === 'alertas' || aba === 'criticos' ? (
+            <PaginaAlertas
+              key={aba}
+              tipoInicial={aba === 'criticos' ? 'critico' : 'todos'}
+              onAbrirEscala={abrirEscala}
+              onMudarTipo={(novoTipo) => setAba(novoTipo === 'critico' ? 'criticos' : 'alertas')}
+            />
           ) : null}
           {aba === 'escala' ? (
             <PaginaEscala
@@ -226,14 +227,14 @@ export default function App(): React.JSX.Element {
               rotuloVoltar={`Voltar para ${NOME_ABA[abaAnterior] ?? 'Lojas'}`}
             />
           ) : null}
-          {aba === 'volantes' ? <PaginaVolantes /> : null}
           {aba === 'lojas' ? (
             <PaginaLojas onAbrirEscala={(lojaId) => abrirEscala(lojaId, null)} />
           ) : null}
-          {aba === 'colaboradores' ? (
+          {aba === 'colaboradores' || aba === 'volantes' ? (
             <PaginaColaboradores
-              key={filtroColaborador ?? 'todos'}
+              key={`${aba}-${filtroColaborador ?? 'todos'}`}
               situacaoInicial={filtroColaborador}
+              vistaInicial={aba === 'volantes' ? 'volantes' : 'equipe'}
             />
           ) : null}
           {aba === 'horarios' ? <PaginaHorarios /> : null}

@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
+  ListChecks,
   Loader2,
   RefreshCw
 } from 'lucide-react'
@@ -18,11 +19,13 @@ import {
 import { ROTULOS_TIPO, type SinalEmergencia } from '../../utils/tiposAuditoria'
 import Seletor from '../ui/Seletor'
 
-type TipoAlerta = 'critico' | 'alerta'
+type TipoAlerta = 'todos' | 'critico' | 'alerta'
 
 interface Props {
   tipoInicial: TipoAlerta
   onAbrirEscala: (lojaId: number, semana: number) => void
+  /** Avisa o App quando o usuário troca a aba (para o menu acompanhar). */
+  onMudarTipo?: (tipo: TipoAlerta) => void
 }
 
 interface Ponto {
@@ -35,7 +38,11 @@ interface Ponto {
 const SEMANAS = [1, 2, 3, 4, 5, 6]
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 
-export default function PaginaAlertas({ tipoInicial, onAbrirEscala }: Props): React.JSX.Element {
+export default function PaginaAlertas({
+  tipoInicial,
+  onAbrirEscala,
+  onMudarTipo
+}: Props): React.JSX.Element {
   const [semana, setSemana] = useState(1)
   const [regional, setRegional] = useState('')
   const [regionais, setRegionais] = useState<string[]>([])
@@ -105,8 +112,13 @@ export default function PaginaAlertas({ tipoInicial, onAbrirEscala }: Props): Re
 
   const criticos = pontos.filter((ponto) => ponto.sinal.severidade === 'critico')
   const alertas = pontos.filter((ponto) => ponto.sinal.severidade === 'alerta')
-  const lista = tipo === 'critico' ? criticos : alertas
+  const lista = tipo === 'critico' ? criticos : tipo === 'alerta' ? alertas : pontos
   const lojasEnvolvidas = new Set(lista.map((ponto) => ponto.lojaId)).size
+
+  const trocarTipo = (novo: TipoAlerta): void => {
+    setTipo(novo)
+    onMudarTipo?.(novo)
+  }
 
   const trocarSemana = (valor: number): void => {
     setCarregando(true)
@@ -127,12 +139,14 @@ export default function PaginaAlertas({ tipoInicial, onAbrirEscala }: Props): Re
   ): React.JSX.Element => (
     <button
       type="button"
-      onClick={() => setTipo(id)}
+      onClick={() => trocarTipo(id)}
       className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${
         tipo === id
           ? id === 'critico'
             ? 'bg-rose-600 text-white shadow-sm'
-            : 'bg-amber-500 text-white shadow-sm'
+            : id === 'alerta'
+              ? 'bg-amber-500 text-white shadow-sm'
+              : 'bg-blue-600 text-white shadow-sm'
           : 'bg-white text-slate-600 hover:text-slate-800'
       }`}
     >
@@ -192,6 +206,7 @@ export default function PaginaAlertas({ tipoInicial, onAbrirEscala }: Props): Re
       ) : null}
 
       <section className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm">
+        {botaoTipo('todos', 'Todos os pontos', pontos.length, ListChecks)}
         {botaoTipo('critico', 'Emergências críticas', criticos.length, AlertOctagon)}
         {botaoTipo('alerta', 'Alertas de atenção', alertas.length, AlertTriangle)}
         <span className="ml-auto flex items-center gap-1 pr-2 text-[11px] text-slate-400">
@@ -218,11 +233,17 @@ export default function PaginaAlertas({ tipoInicial, onAbrirEscala }: Props): Re
         <div className="flex items-center gap-2 border-b border-slate-200 px-4 py-2.5">
           {tipo === 'critico' ? (
             <AlertOctagon size={15} className="text-rose-500" />
-          ) : (
+          ) : tipo === 'alerta' ? (
             <AlertTriangle size={15} className="text-amber-500" />
+          ) : (
+            <ListChecks size={15} className="text-blue-500" />
           )}
           <h3 className="text-sm font-semibold text-slate-700">
-            {tipo === 'critico' ? 'Emergências críticas da semana' : 'Alertas de atenção da semana'}
+            {tipo === 'critico'
+              ? 'Emergências críticas da semana'
+              : tipo === 'alerta'
+                ? 'Alertas de atenção da semana'
+                : 'Todos os pontos da semana'}
           </h3>
           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
             {formatarNumero(lista.length)}
@@ -237,7 +258,11 @@ export default function PaginaAlertas({ tipoInicial, onAbrirEscala }: Props): Re
           <div className="flex flex-col items-center gap-1 px-4 py-10 text-center">
             <CheckCircle2 size={22} className="text-emerald-500" />
             <p className="text-sm font-semibold text-emerald-700">
-              {tipo === 'critico' ? 'Nenhuma emergência crítica' : 'Nenhum alerta de atenção'}
+              {tipo === 'critico'
+                ? 'Nenhuma emergência crítica'
+                : tipo === 'alerta'
+                  ? 'Nenhum alerta de atenção'
+                  : 'Nenhum ponto de atenção'}
             </p>
             <p className="text-xs text-slate-500">
               Nenhuma loja desta seleção tem esse tipo de ponto na semana {semana}.

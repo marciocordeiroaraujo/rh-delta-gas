@@ -1,4 +1,13 @@
-import { AlertOctagon, AlertTriangle, ArrowRight, CheckCircle2, Loader2, Store } from 'lucide-react'
+import {
+  AlertOctagon,
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Loader2,
+  Store
+} from 'lucide-react'
 import { formatarNumero } from '../../lib/formato'
 
 export interface LojaAtencao {
@@ -18,6 +27,9 @@ interface Props {
   onFiltro: (filtro: FiltroAtencao) => void
   onAbrir: (lojaId: number) => void
   carregando: boolean
+  /** Lista aberta ou recolhida (Fase 14). */
+  aberto?: boolean
+  onAlternar?: () => void
 }
 
 export default function ListaLojasAtencao({
@@ -25,8 +37,11 @@ export default function ListaLojasAtencao({
   filtro,
   onFiltro,
   onAbrir,
-  carregando
+  carregando,
+  aberto = true,
+  onAlternar
 }: Props): React.JSX.Element {
+  const criticas = lojas.filter((loja) => loja.criticos > 0).length
   return (
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-2.5">
@@ -35,6 +50,11 @@ export default function ListaLojasAtencao({
         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
           {formatarNumero(lojas.length)}
         </span>
+        {criticas > 0 ? (
+          <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-700">
+            {criticas} crítica(s)
+          </span>
+        ) : null}
         {carregando ? <Loader2 size={14} className="animate-spin text-slate-400" /> : null}
 
         <div className="ml-auto flex rounded-lg bg-slate-100 p-0.5 text-[11px] font-semibold">
@@ -57,9 +77,22 @@ export default function ListaLojasAtencao({
             Todas as lojas
           </button>
         </div>
+
+        {onAlternar ? (
+          <button
+            type="button"
+            onClick={onAlternar}
+            title={aberto ? 'Esconder a lista' : 'Exibir a lista'}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1 text-[11px] font-bold text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+          >
+            {aberto ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+            {aberto ? 'Esconder' : 'Exibir'}
+          </button>
+        ) : null}
       </div>
 
-      <ul className="divide-y divide-slate-100">
+      {!aberto ? null : (
+        <ul className="divide-y divide-slate-100">
         {lojas.length === 0 ? (
           <li className="flex flex-col items-center gap-1 px-4 py-10 text-center">
             <CheckCircle2 size={22} className="text-emerald-500" />
@@ -117,7 +150,8 @@ export default function ListaLojasAtencao({
             </li>
           ))
         )}
-      </ul>
+        </ul>
+      )}
     </section>
   )
 }

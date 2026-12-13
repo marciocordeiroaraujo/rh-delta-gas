@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Palmtree, UserPlus, Users } from 'lucide-react'
+import { Bus, Palmtree, UserPlus, Users } from 'lucide-react'
 import type { ColaboradorLista } from '../../../../preload/tipos'
 import { limparCacheContagens } from '../../utils/contagemEmergencias'
 import ModalEditarColaborador from '../colaboradores/ModalEditarColaborador'
@@ -7,17 +7,23 @@ import ModalNovoColaborador from '../colaboradores/ModalNovoColaborador'
 import ModalRemoverColaborador from '../colaboradores/ModalRemoverColaborador'
 import Aviso from '../ui/Aviso'
 import ListaFeriasAusencias from './ListaFeriasAusencias'
+import PaginaVolantes from './PaginaVolantes'
 import TabelaEquipe from './TabelaEquipe'
 
-type Vista = 'equipe' | 'ausencias'
+type Vista = 'equipe' | 'ausencias' | 'volantes'
 
 interface Props {
   /** Filtro inicial de situação (ex.: "Ativo" ao abrir pelo cartão da Visão Geral). */
   situacaoInicial?: string
+  /** Aba inicial (Volantes regionais ficam aqui dentro, Fase 14). */
+  vistaInicial?: Vista
 }
 
-export default function PaginaColaboradores({ situacaoInicial }: Props): React.JSX.Element {
-  const [vista, setVista] = useState<Vista>('equipe')
+export default function PaginaColaboradores({
+  situacaoInicial,
+  vistaInicial = 'equipe'
+}: Props): React.JSX.Element {
+  const [vista, setVista] = useState<Vista>(vistaInicial)
   const [editando, setEditando] = useState<ColaboradorLista | null>(null)
   const [criando, setCriando] = useState(false)
   const [removendo, setRemovendo] = useState<ColaboradorLista | null>(null)
@@ -44,6 +50,7 @@ export default function PaginaColaboradores({ situacaoInicial }: Props): React.J
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm">
         {aba('equipe', 'Equipe', Users)}
         {aba('ausencias', 'Férias e ausências', Palmtree)}
+        {aba('volantes', 'Volantes regionais', Bus)}
         <button
           type="button"
           onClick={() => setCriando(true)}
@@ -66,8 +73,10 @@ export default function PaginaColaboradores({ situacaoInicial }: Props): React.J
           versao={versao}
           situacaoInicial={situacaoInicial}
         />
-      ) : (
+      ) : vista === 'ausencias' ? (
         <ListaFeriasAusencias />
+      ) : (
+        <PaginaVolantes />
       )}
 
       {editando ? (

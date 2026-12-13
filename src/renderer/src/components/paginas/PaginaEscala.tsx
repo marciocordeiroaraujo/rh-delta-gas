@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
-import type { EscalaSemana, LojaLista, ParametrosRh } from '../../../../preload/tipos'
+import type { EscalaSemana, ParametrosRh } from '../../../../preload/tipos'
 import {
   datasDaSemana,
   hojeIso,
@@ -25,7 +25,6 @@ import Aviso from '../ui/Aviso'
 import ModaisEscala, { type SelecaoEscala } from './ModaisEscala'
 import ModaisLoja from './ModaisLoja'
 import { useAcoesEscala } from './useAcoesEscala'
-import { useContagensEmergencia } from './useContagensEmergencia'
 
 interface Props {
   /** Loja escolhida na lista de Lojas (ou na Visão Geral/Alertas). */
@@ -44,9 +43,6 @@ export default function PaginaEscala({
   onVoltar,
   rotuloVoltar = 'Voltar'
 }: Props): React.JSX.Element {
-  const [regionais, setRegionais] = useState<string[]>([])
-  const [lojas, setLojas] = useState<LojaLista[]>([])
-  const [regional, setRegional] = useState('')
   const [lojaId, setLojaId] = useState<number | null>(lojaInicial)
   /** Fase 12: data que está sendo vista e início do ciclo (segunda da Semana 1). */
   const [dataReferencia, setDataReferencia] = useState(hojeIso())
@@ -67,10 +63,6 @@ export default function PaginaEscala({
   const [recarregar, setRecarregar] = useState(0)
 
   useEffect(() => {
-    window.api
-      .regionais()
-      .then(setRegionais)
-      .catch((e) => setErro(e instanceof Error ? e.message : String(e)))
     window.api
       .parametros()
       .then(setParametros)
@@ -104,20 +96,24 @@ export default function PaginaEscala({
     }
   }, [semanaInicial])
 
-  // Ao trocar a regional, recarrega a lista de lojas e mantém uma seleção válida.
+  // Fase 14: a loja vem da tela de Lojas (o seletor saiu daqui). Quando ninguém
+  // foi escolhido, usamos a primeira loja da base.
   useEffect(() => {
+    if (lojaInicial !== null) {
+      setCarregandoLojas(false)
+      setCarregandoEscala(true)
+      return
+    }
+
     let ativo = true
     window.api
-      .lojas(regional ? { regional } : {})
+      .lojas()
       .then((lista) => {
         if (!ativo) return
-        setLojas(lista)
-        const proxima =
-          lojaId !== null && lista.some((l) => l.id === lojaId) ? lojaId : (lista[0]?.id ?? null)
-        setLojaId(proxima)
-        if (proxima !== null) setCarregandoEscala(true)
+        const primeira = lista[0]?.id ?? null
+        setLojaId(primeira)
         setCarregandoLojas(false)
-        setErro(null)
+        if (primeira !== null) setCarregandoEscala(true)
       })
       .catch((e) => {
         if (!ativo) return
@@ -127,7 +123,7 @@ export default function PaginaEscala({
     return () => {
       ativo = false
     }
-  }, [regional])
+  }, [lojaInicial])
 
   // Carrega a grade da loja/semana escolhida.
   useEffect(() => {
@@ -151,11 +147,6 @@ export default function PaginaEscala({
     }
   }, [lojaId, semana, recarregar])
 
-  const escolherLoja = (id: number): void => {
-    setCarregandoEscala(true)
-    setLojaId(id)
-  }
-
   const escolherSemana = (valor: number): void => {
     setCarregandoEscala(true)
     if (inicioCiclo) setDataReferencia(segundaDaSemanaNaVolta(inicioCiclo, valor, dataReferencia))
@@ -177,13 +168,7 @@ export default function PaginaEscala({
       .catch((e) => setErro(e instanceof Error ? e.message : String(e)))
   }
 
-  const escolherRegional = (valor: string): void => {
-    setCarregandoLojas(true)
-    setRegional(valor)
-  }
-
   const carregando = carregandoLojas || carregandoEscala
-  const contagens = useContagensEmergencia(lojas, semana, recarregar)
   const escalaVisivel = escala && escala.loja.id === lojaId ? escala : null
   /** Segunda-feira da semana mostrada (a semana que contém a data escolhida). */
   const segundaSemana = inicioCiclo ? segundaFeira(dataReferencia) : null
@@ -223,19 +208,14 @@ export default function PaginaEscala({
       ) : null}
 
       <FiltrosEscala
-        regionais={regionais}
-        regional={regional}
-        onRegional={escolherRegional}
-        lojas={lojas}
-        lojaId={lojaId}
-        onLoja={escolherLoja}
         semana={semana}
         onSemana={escolherSemana}
+        lojaNome={escalaVisivel?.loja.nome}
+        lojaColaboradores={escalaVisivel?.loja.colaboradores}
         dataReferencia={dataReferencia}
         onDataReferencia={escolherData}
         inicioCiclo={inicioCiclo}
         onInicioCiclo={definirInicio}
-        contagens={contagens}
         onNovoColaborador={() => setNovoColaborador(true)}
         onGerarAutomatica={() => setGerarAutomatica(true)}
       />
@@ -245,7 +225,7 @@ export default function PaginaEscala({
       <EstadoEscala
         erro={erro}
         carregando={carregando}
-        semLojas={!carregandoLojas && lojas.length === 0 && !erro}
+        semLojas={!carregandoLojas && lojaId === null && !erro}
       />
 
       {!carregando && escalaVisivel ? (
